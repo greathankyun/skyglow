@@ -1,11 +1,11 @@
-# 天際 SkyGlow
+# 天際 Skyline
 
 預測哪裡、什麼時候能看到好看的日出、夕陽，之後延伸到遠眺、夜景與雲海。首發市場是台灣。
 
 - 完整規劃書：[`docs/plan.html`](docs/plan.html)（線上版：https://claude.ai/artifact/4kxtecH3QpNBzWr4WWiQPx）
 - Phase 0 預測看板：https://claude.ai/artifact/PuJ8Tb2CDbZmr55Ybf5qd8
-- **網頁版 App（PWA）**：https://greathankyun.github.io/skyglow/
-- **Android 安裝檔**：[Releases → android-latest](https://github.com/greathankyun/skyglow/releases/tag/android-latest) 下載 `SkyGlow.apk`
+- **網頁版 App（PWA）**：https://greathankyun.github.io/skyline/
+- **Android 安裝檔**：[Releases → android-latest](https://github.com/greathankyun/skyline/releases/tag/android-latest) 下載 `Skyline.apk`
 
 ## App（`app/`）
 

@@ -41,19 +41,19 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp app/android/app/build/outputs/apk/release/app-release.apk out/SkyGlow.apk
+          cp app/android/app/build/outputs/apk/release/app-release.apk out/Skyline.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SkyGlow-apk
-          path: out/SkyGlow.apk
+          name: Skyline-apk
+          path: out/Skyline.apk
       - name: Publish to the "android-latest" release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: 天際 SkyGlow Android（最新版）
+          name: 天際 Skyline Android（最新版）
           body: |
             最新的 Android 安裝檔，每次 app 程式更新後自動重新打包。
-            下載 SkyGlow.apk 後在手機上開啟安裝（需允許「安裝不明來源的應用程式」）。
+            下載 Skyline.apk 後在手機上開啟安裝（需允許「安裝不明來源的應用程式」）。
             Commit: ${{ github.sha }}
-          files: out/SkyGlow.apk
+          files: out/Skyline.apk
           make_latest: true

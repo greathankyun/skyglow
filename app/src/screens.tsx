@@ -1,14 +1,16 @@
 // 五個主分頁 + 景點詳細頁
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Linking } from 'react-native';
-import Svg, { Path, Circle, G, Text as SvgText } from 'react-native-svg';
 import type { Forecast, Spot } from './lib/model';
-import { useApp, isPast, isMountain, pickForecast, upcomingDates, MY_ID } from './data';
+import { useApp, isPast, isMountain, pickForecast, upcomingDates, MY_ID, areaOf } from './data';
+import { RankLine, StateCard, CardHead, Segment, TrendLine } from './widgets';
 import {
   T, ds, Card, SectionTitle, GradePill, Score, Chip, ChipRow, SkyScene, Button, Pending, Empty, Icon, H1,
-  evColor, evName, gradeColor, dayLabel,
+  evColor, evName, gradeColor, dayLabel, sceneFor, spotImage,
 } from './theme';
-import { SVG_FONT, EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
+import { PHOTOS } from './photos';
+import { SmartMap } from './map';
+import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
 
 export type Route = { tab: Tab; detail?: { id: string; event?: 'sunrise' | 'sunset'; date?: string } };
 export type Tab = 'home' | 'rank' | 'map' | 'plan' | 'me';
@@ -28,91 +30,7 @@ function Loading({ text }: { text: string }) {
   return <Card><Text style={ds.body}>{text}</Text></Card>;
 }
 
-/* ---------------- 首頁 ---------------- */
-export function Home({ nav, wide }: { nav: Nav; wide: boolean }) {
-  const { my, mySpot, spots, sp, now, today, favs } = useApp();
-  const fcs = my.fcs ?? [];
-  const next = fcs.find((f) => !isPast(f, now));
-  const day = next?.date ?? today;
-  const rise = fcs.find((f) => f.date === day && f.event === 'sunrise');
-  const set = fcs.find((f) => f.date === day && f.event === 'sunset');
-  const focus = next ?? set ?? rise;
-
-  const top = useMemo(() => spots
-    .map((x) => ({ x, f: x.forecasts.filter((f) => !isPast(f, now) && f.date === (upcomingDates([x], today, 2).find((d) => x.forecasts.some((g) => g.date === d && !isPast(g, now))) ?? today)).sort((a, b) => b.score - a.score)[0] }))
-    .filter((r) => r.f).sort((a, b) => b.f!.score - a.f!.score).slice(0, 3) as { x: Spot; f: Forecast }[], [spots, now, today]);
-
-  const left = (
-    <>
-      <View style={st.locRow}>
-        <Icon name="location-outline" size={16} color={T.sunrise} />
-        <Text style={st.locTxt} numberOfLines={1}>{my.loc ? `${my.loc.label} · ${my.loc.lat.toFixed(2)}, ${my.loc.lon.toFixed(2)}` : '取得位置中…'}</Text>
-        {my.loc && my.loc.label !== '目前位置' && (
-          <Pressable onPress={my.locate} hitSlop={8}><Text style={st.link}>改用目前位置</Text></Pressable>
-        )}
-      </View>
-      {my.err && <Card><Text style={[ds.body, { color: T.sunset }]}>{my.err}</Text></Card>}
-      {!my.fcs && !my.err && <Loading text="正在計算你所在位置的日出與夕陽…" />}
-      {focus && (
-        <Pressable onPress={() => nav.openSpot(MY_ID, focus.event, focus.date)} accessibilityRole="button">
-          <SkyScene colors={focus.colors} height={wide ? 220 : 190}>
-            <Text style={st.heroKicker}>{dayLabel(focus.date, today)} · 下一個{evName(focus.event)} {focus.time}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.heroTitle}>{focus.grade} · {focus.palette}</Text>
-                <Text style={st.heroSub}>很美機率 {focus.p_good ?? '—'}% · 火燒雲 {focus.p_fire ?? '—'}%</Text>
-              </View>
-              <Score value={focus.score} size={46} />
-            </View>
-          </SkyScene>
-        </Pressable>
-      )}
-      {(rise || set) && (
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <EventCard f={rise} today={today} past={rise && isPast(rise, now)} onPress={rise ? () => nav.openSpot(MY_ID, 'sunrise', rise.date) : undefined} />
-          <EventCard f={set} today={today} past={set && isPast(set, now)} onPress={set ? () => nav.openSpot(MY_ID, 'sunset', set.date) : undefined} />
-        </View>
-      )}
-      {focus && (
-        <Card>
-          <SectionTitle icon="analytics-outline" title={`${evName(focus.event)}觀賞機率`} />
-          <ProbTiles f={focus} />
-        </Card>
-      )}
-      {focus && (
-        <Card>
-          <SectionTitle icon="partly-sunny-outline" title="天氣與觀賞條件" right={<PeakNote f={focus} />} />
-          <Conditions f={focus} />
-        </Card>
-      )}
-    </>
-  );
-  const right = (
-    <>
-      <Card>
-        <SectionTitle icon="trophy-outline" title="推薦景點" right={
-          <Pressable onPress={() => nav.go({ tab: 'rank' })} hitSlop={8}><Text style={st.link}>查看排行</Text></Pressable>} />
-        {sp.err && <Pressable onPress={sp.reload}><Text style={[ds.body, { color: T.sunset }]}>{sp.err} 點這裡重試</Text></Pressable>}
-        {!sp.data && !sp.err && <Text style={ds.body}>載入景點預測中…</Text>}
-        <View style={{ gap: 2 }}>
-          {top.map((r, i) => (
-            <SpotRow key={r.x.id + r.f.event} rank={i + 1} x={r.x} f={r.f} today={today} fav={favs.includes(r.x.id)} onPress={() => nav.openSpot(r.x.id, r.f.event, r.f.date)} />
-          ))}
-        </View>
-      </Card>
-      {mySpot && (
-        <Card>
-          <SectionTitle icon="calendar-outline" title="我的位置 5 日走勢" right={
-            <Pressable onPress={() => nav.openSpot(MY_ID, focus?.event)} hitSlop={8}><Text style={st.link}>詳細</Text></Pressable>} />
-          <MiniWeek fs={mySpot.forecasts} today={today} now={now} onPress={(f) => nav.openSpot(MY_ID, f.event, f.date)} />
-        </Card>
-      )}
-    </>
-  );
-  return <Grid wide={wide} ratio={[7, 5]}>{[left, right]}</Grid>;
-}
-
-/** 5 天 × 日出／夕陽的小格表 */
+/** 每天 × 日出／夕陽的小格表 */
 function MiniWeek({ fs, today, now, onPress }: { fs: Forecast[]; today: string; now: string; onPress: (f: Forecast) => void }) {
   const dates = [...new Set(fs.map((f) => f.date))].sort();
   return (
@@ -143,47 +61,55 @@ function MiniWeek({ fs, today, now, onPress }: { fs: Forecast[]; today: string; 
 
 /* ---------------- 景點排行 ---------------- */
 type Kind = 'all' | 'sunrise' | 'sunset' | 'clouds';
-function useRanking(date: string, kind: Kind) {
+type Sort = 'score' | 'p_good' | 'time';
+function useRanking(date: string, kind: Kind, area: string, sort: Sort) {
   const { spots, now } = useApp();
-  return useMemo(() => spots.flatMap((x) => x.forecasts
+  return useMemo(() => spots.filter((x) => area === '全部' || areaOf(x) === area).flatMap((x) => x.forecasts
     .filter((f) => f.date === date)
     .filter((f) => (kind === 'sunrise' || kind === 'sunset' ? f.event === kind : kind === 'clouds' ? isMountain(x) && f.event === 'sunrise' : true))
     .map((f) => ({ x, f, past: isPast(f, now) })))
-    .sort((a, b) => Number(a.past) - Number(b.past) || (kind === 'clouds' ? Number(b.f.sea_of_clouds) - Number(a.f.sea_of_clouds) : 0) || b.f.score - a.f.score),
-  [spots, date, kind, now]);
+    .sort((a, b) => Number(a.past) - Number(b.past)
+      || (kind === 'clouds' ? Number(b.f.sea_of_clouds) - Number(a.f.sea_of_clouds) : 0)
+      || (sort === 'p_good' ? (b.f.p_good ?? -1) - (a.f.p_good ?? -1) : sort === 'time' ? a.f.time.localeCompare(b.f.time) : 0)
+      || b.f.score - a.f.score),
+  [spots, date, kind, now, area, sort]);
 }
 
-function Filters({ dates, date, setDate, kind, setKind, today }: { dates: string[]; date: string; setDate: (d: string) => void; kind: Kind; setKind: (k: Kind) => void; today: string }) {
-  return (
-    <View style={{ gap: 10 }}>
-      <ChipRow>
-        {dates.map((d) => <Chip key={d} label={dayLabel(d, today)} active={d === date} onPress={() => setDate(d)} />)}
-      </ChipRow>
-      <ChipRow>
+const AREAS = ['全部', '北部', '中部', '南部', '東部', '離島'];
+
+export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
+  const { spots, sp, today, favs, toggleFav, date: d, setDate, dates } = useApp();
+  const [kind, setKind] = useState<Kind>('all');
+  const [area, setArea] = useState('全部');
+  const [sort, setSort] = useState<Sort>('score');
+  const rows = useRanking(d, kind, area, sort);
+  const best = rows.find((r) => !r.past);
+  const areas = AREAS.filter((a) => a === '全部' || spots.some((x) => areaOf(x) === a));
+  const filters = (
+    <Card style={{ gap: 12 }}>
+      <View style={st.fRow}><Text style={st.fLbl}>日期</Text><ChipRow>{dates.map((x) => <Chip key={x} label={dayLabel(x, today)} active={x === d} onPress={() => setDate(x)} />)}</ChipRow></View>
+      <View style={st.fRow}><Text style={st.fLbl}>類型</Text><ChipRow>
         <Chip label="全部" active={kind === 'all'} onPress={() => setKind('all')} accent={T.quality} />
         <Chip label="日出" icon="sunny-outline" active={kind === 'sunrise'} onPress={() => setKind('sunrise')} accent={T.sunrise} />
         <Chip label="夕陽" icon="partly-sunny-outline" active={kind === 'sunset'} onPress={() => setKind('sunset')} accent={T.sunset} />
         <Chip label="雲海" icon="layers-outline" active={kind === 'clouds'} onPress={() => setKind('clouds')} accent={T.quality} />
-        <Chip label="星空 · 即將推出" icon="star-outline" disabled />
-      </ChipRow>
-    </View>
+        <Chip label="星空 · 尚未啟用" icon="star-outline" disabled />
+      </ChipRow></View>
+      <View style={st.fRow}><Text style={st.fLbl}>地區</Text><ChipRow>{areas.map((a) => <Chip key={a} label={a} active={a === area} onPress={() => setArea(a)} accent={T.accent} />)}</ChipRow></View>
+      <View style={st.fRow}><Text style={st.fLbl}>排序</Text>
+        <Segment items={[{ key: 'score' as Sort, label: '分數' }, { key: 'p_good' as Sort, label: '很美機率' }, { key: 'time' as Sort, label: '時間' }]} value={sort} onChange={setSort} />
+      </View>
+    </Card>
   );
-}
-
-export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
-  const { spots, sp, today, favs } = useApp();
-  const dates = upcomingDates(spots, today);
-  const [date, setDate] = useState<string | null>(null);
-  const [kind, setKind] = useState<Kind>('all');
-  const d = date ?? dates[0] ?? today;
-  const rows = useRanking(d, kind);
-  const best = rows.find((r) => !r.past);
   const list = (
-    <Card padded={false} style={{ padding: 8 }}>
-      {rows.length === 0 && <Text style={[ds.body, { padding: 12 }]}>{sp.data ? '這一天沒有符合條件的景點。' : sp.err ?? '載入中…'}</Text>}
+    <Card style={{ padding: 10 }}>
+      <CardHead icon="podium" title={`${dayLabel(d, today, false)}排行`} extra={`${rows.length} 筆`} />
+      {!sp.data ? <StateCard kind={sp.err ? 'error' : 'loading'} text={sp.err ?? '載入景點預測中…'} onRetry={sp.err ? sp.reload : undefined} />
+        : rows.length === 0 ? <StateCard kind="empty" text="這個條件沒有符合的景點，換個日期、類型或地區試試。" /> : null}
       {rows.map((r, i) => (
         <View key={r.x.id + r.f.event} style={r.past && { opacity: 0.45 }}>
-          <SpotRow rank={r.past ? undefined : i + 1} x={r.x} f={r.f} today={today} fav={favs.includes(r.x.id)} onPress={() => nav.openSpot(r.x.id, r.f.event, r.f.date)} />
+          <RankLine rank={i + 1} x={r.x} f={r.f} today={today} fav={favs.includes(r.x.id)} onFav={() => toggleFav(r.x.id)} onPress={() => nav.openSpot(r.x.id, r.f.event, r.f.date)} />
+          {r.past && <Text style={[ds.small, { marginLeft: 46, marginTop: -6, marginBottom: 4, color: T.dim }]}>已過</Text>}
         </View>
       ))}
     </Card>
@@ -191,7 +117,7 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
   const side = best && wide ? (
     <>
       <Pressable onPress={() => nav.openSpot(best.x.id, best.f.event, best.f.date)} accessibilityRole="button">
-        <SkyScene colors={best.f.colors} height={200}>
+        <SkyScene colors={best.f.colors} height={200} image={spotImage(best.f.event, best.x).src} photo={spotImage(best.f.event, best.x).photo}>
           <Text style={st.heroKicker}>{dayLabel(d, today)} 第一名 · {evName(best.f.event)} {best.f.time}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
@@ -211,7 +137,7 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
   ) : <GradeLegend />;
   return (
     <View style={{ gap: 16 }}>
-      <Filters dates={dates} date={d} setDate={setDate} kind={kind} setKind={setKind} today={today} />
+      {filters}
       {kind === 'clouds' && <Text style={ds.small}>雲海只列高山景點的日出，條件成立的排在前面。雲海目前只有成立／不成立的判斷，還沒有機率。</Text>}
       <Grid wide={wide} ratio={[7, 5]}>{[list, side]}</Grid>
     </View>
@@ -235,53 +161,19 @@ function GradeLegend() {
 }
 
 /* ---------------- 地圖探索 ---------------- */
-const COAST: [number, number][] = [
-  [121.537, 25.297], [121.74, 25.15], [122.0, 25.01], [121.87, 24.84], [121.86, 24.6], [121.62, 24.0], [121.55, 23.6], [121.42, 23.1],
-  [121.16, 22.75], [120.9, 22.35], [120.85, 21.9], [120.72, 21.93], [120.58, 22.37], [120.27, 22.6], [120.08, 23.0], [120.1, 23.27],
-  [120.15, 23.38], [120.15, 23.6], [120.32, 23.92], [120.42, 24.06], [120.5, 24.27], [120.62, 24.42], [120.85, 24.7], [120.92, 24.83],
-  [121.08, 25.03], [121.33, 25.13], [121.41, 25.18],
-];
-const PENGHU: [number, number][] = [[119.5, 23.7], [119.62, 23.66], [119.66, 23.55], [119.58, 23.5], [119.5, 23.55], [119.44, 23.62]];
-const BOX = { lon0: 119.2, lon1: 122.2, lat0: 21.8, lat1: 25.4 };
-const MW = 300, MH = 400;
-const proj = (lon: number, lat: number): [number, number] => [
-  ((lon - BOX.lon0) / (BOX.lon1 - BOX.lon0)) * MW,
-  ((BOX.lat1 - lat) / (BOX.lat1 - BOX.lat0)) * MH,
-];
-const poly = (pts: [number, number][]) => pts.map((p, i) => `${i ? 'L' : 'M'}${proj(p[0], p[1]).map((v) => v.toFixed(1)).join(',')}`).join(' ') + ' Z';
-
 export function MapScreen({ nav, wide }: { nav: Nav; wide: boolean }) {
-  const { spots, today, now, favs } = useApp();
-  const dates = upcomingDates(spots, today);
-  const [date, setDate] = useState<string | null>(null);
+  const { spots, today, now, favs, online, date: d, setDate, dates } = useApp();
   const [layer, setLayer] = useState<'sunset' | 'sunrise' | 'clouds'>('sunset');
   const [sel, setSel] = useState<string | null>(null);
-  const d = date ?? dates[0] ?? today;
-  const pts = spots.map((x) => {
+  const pts = useMemo(() => spots.map((x) => {
     const f = layer === 'clouds' ? (isMountain(x) ? pickForecast(x, d, 'sunrise') : undefined) : pickForecast(x, d, layer);
     return { x, f };
-  });
+  }), [spots, d, layer]);
   const cur = pts.find((p) => p.x.id === sel && p.f) ?? pts.filter((p) => p.f).sort((a, b) => b.f!.score - a.f!.score)[0];
   const map = (
     <Card padded={false} style={{ padding: 12, gap: 8 }}>
-      <Svg width="100%" height={wide ? 560 : 420} viewBox={`0 0 ${MW} ${MH}`} fontFamily={SVG_FONT}>
-        <Path d={poly(COAST)} fill="#18223A" stroke="rgba(150,163,184,0.35)" strokeWidth={1} />
-        <Path d={poly(PENGHU)} fill="#18223A" stroke="rgba(150,163,184,0.35)" strokeWidth={1} />
-        {pts.map(({ x, f }) => {
-          const [cx, cy] = proj(x.lon, x.lat);
-          const on = !!f, active = cur?.x.id === x.id;
-          const c = f ? gradeColor(f.score) : T.dim;
-          return (
-            <G key={x.id} onPress={on ? () => setSel(x.id) : undefined}>
-              {active && <Circle cx={cx} cy={cy} r={17} fill={c} opacity={0.2} />}
-              <Circle cx={cx} cy={cy} r={on ? 12 : 5} fill={on ? c : T.dim} stroke={active ? '#fff' : T.bg} strokeWidth={active ? 2 : 1.5} opacity={on ? 1 : 0.5} />
-              {on && <SvgText x={cx} y={cy + 4} fill={T.bg} fontSize={10} fontWeight="800" textAnchor="middle">{f!.score}</SvgText>}
-              {on && <SvgText x={cx + (x.lon > 121.3 ? -16 : 16)} y={cy + 4} fill={active ? T.fg : T.muted} fontSize={10} textAnchor={x.lon > 121.3 ? 'end' : 'start'}>{x.name}</SvgText>}
-            </G>
-          );
-        })}
-      </Svg>
-      <Text style={[ds.small, { color: T.dim }]}>示意地圖，點標記看預測。灰點＝這個圖層沒有預測。</Text>
+      <SmartMap points={pts} selected={cur?.x.id} onSelect={setSel} height={wide ? 560 : 420} online={online} />
+      <Text style={[ds.small, { color: T.dim }]}>點標記看預測，標記和右側列表同步。灰點＝這個圖層沒有預測。</Text>
     </Card>
   );
   const info = cur?.f ? (
@@ -344,8 +236,8 @@ export function Plan({ nav, wide }: { nav: Nav; wide: boolean }) {
     <>
       <Card>
         <SectionTitle icon="notifications-outline" title={`達到 ${prefs.threshold} 分的時段`} />
-        {items.length === 0 ? <Text style={ds.body}>先收藏景點，這裡會列出它們未來 5 天達到門檻的日出夕陽。</Text>
-          : hits.length === 0 ? <Text style={ds.body}>收藏的景點未來 5 天都沒有達到 {prefs.threshold} 分。可以到「我的」調低門檻。</Text>
+        {items.length === 0 ? <Text style={ds.body}>先收藏景點，這裡會列出它們預測期間內達到門檻的日出夕陽。</Text>
+          : hits.length === 0 ? <Text style={ds.body}>收藏的景點在預測期間內都沒有達到 {prefs.threshold} 分。可以到「我的」調低門檻。</Text>
           : hits.map(({ x, f }) => <SpotRow key={x.id + f.date + f.event} x={x} f={f} today={today} onPress={() => nav.openSpot(x.id, f.event, f.date)} />)}
         <View style={{ marginTop: 10 }}><Pending text="推播通知待串接：目前只在打開 App 時顯示，不會主動通知" /></View>
       </Card>
@@ -354,7 +246,7 @@ export function Plan({ nav, wide }: { nav: Nav; wide: boolean }) {
   const right = (
     <>
       {items.length === 0 && (
-        <Empty icon="bookmark-outline" title="還沒有收藏的景點" text="在景點詳細頁按「加入觀測計畫」，就能在這裡追蹤未來 5 天的預測。">
+        <Empty icon="bookmark-outline" title="還沒有收藏的景點" text="在景點詳細頁按「加入觀測計畫」，就能在這裡追蹤接下來幾天的預測。">
           <Button label="去看景點排行" icon="trophy-outline" onPress={() => nav.go({ tab: 'rank' })} style={{ marginTop: 6 }} />
         </Empty>
       )}
@@ -384,7 +276,7 @@ const HELP: [string, string][] = [
 ];
 
 export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
-  const { my, prefs, setPrefs, favs, sp } = useApp();
+  const { my, prefs, setPrefs, favs, sp, findSpot } = useApp();
   const left = (
     <>
       <Card style={{ gap: 14 }}>
@@ -427,7 +319,14 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
         <SectionTitle icon="server-outline" title="資料來源" />
         <Text style={ds.body}>Open-Meteo（ECMWF IFS 0.25°、ECMWF 51 成員系集、CAMS 空氣品質）。景點每 6 小時更新，你所在位置由裝置即時計算。</Text>
         {sp.data && <Text style={ds.small}>景點更新時間 {sp.data.generated_at.slice(0, 16).replace('T', ' ')} · 模型 {sp.data.model}</Text>}
-        <Text style={ds.small}>天際 SkyGlow v0.2.0</Text>
+        <Text style={ds.small}>標示「示意插圖」的景觀圖不是景點實景；圖片上疊的色調與色條才是當天的預測色調。地圖底圖 © OpenStreetMap 貢獻者。</Text>
+        <Text style={ds.small}>景點實景照片（Wikimedia Commons，點擊查看原圖與授權）：</Text>
+        {Object.entries(PHOTOS).map(([id, ph]) => (
+          <Pressable key={id} accessibilityRole="link" onPress={() => Linking.openURL(ph.page)}>
+            <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
+          </Pressable>
+        ))}
+        <Text style={ds.small}>天際 Skyline v0.3.0</Text>
       </Card>
     </>
   );
@@ -450,6 +349,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   const x = findSpot(id);
   const [ev, setEv] = useState<'sunrise' | 'sunset' | undefined>(event);
   const [d, setD] = useState<string | undefined>(date);
+  const [tabSel, setTab] = useState<DTab>('today');
   if (!x) return <Empty icon="alert-circle-outline" title="找不到這個景點" text="資料可能還在載入，請稍後再試。"><Button label="返回" onPress={nav.back} /></Empty>;
   const events = x.events.filter((e) => x.forecasts.some((f) => f.event === e));
   const e = ev && events.includes(ev) ? ev : (x.forecasts.find((f) => !isPast(f, now))?.event ?? events[0]);
@@ -459,7 +359,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   const fav = favs.includes(x.id);
   const mountain = isMountain(x);
   const hero = (
-    <SkyScene colors={f.colors} height={wide ? 280 : 240}>
+    <SkyScene colors={f.colors} height={wide ? 300 : 240} image={spotImage(f.event, x).src} photo={spotImage(f.event, x).photo}>
       <View style={{ gap: 6 }}>
         <Text style={st.heroKicker}>{x.region} · {x.type}{x.elev >= 500 ? ` · 海拔 ${x.elev} m` : ''}</Text>
         <Text style={[st.heroTitle, { fontSize: 28 }]}>{x.name}</Text>
@@ -476,46 +376,115 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
       </View>
     </SkyScene>
   );
-  const left = (
-    <>
+  const actions = (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Button kind={fav ? 'ghost' : 'primary'} label={fav ? '已加入觀測計畫' : '加入觀測計畫'} icon={fav ? 'heart' : 'heart-outline'} onPress={() => toggleFav(x.id)} style={{ flex: 1 }} />
+      <Button kind={fav ? 'primary' : 'ghost'} label="導航前往" icon="navigate" onPress={() => openMaps(x)} style={{ flex: 1 }} />
+    </View>
+  );
+  const evChips = events.length > 1 ? (
+    <ChipRow>{events.map((k) => <Chip key={k} label={evName(k)} icon={evIcon(k)} active={k === e} onPress={() => setEv(k)} accent={evColor(k)} />)}</ChipRow>
+  ) : null;
+  const summary = (
+    <Card>
+      <CardHead icon="checkmark-done-outline" title={`${dayLabel(f.date, today, false)}${evName(f.event)}預測重點`} />
+      <Reasons f={f} />
+    </Card>
+  );
+  const probs = (
+    <Card>
+      <CardHead icon="star" title="觀賞機率" />
+      <ProbTiles f={f} mountain={mountain} />
+    </Card>
+  );
+  const trend = (
+    <Card>
+      <CardHead icon="bar-chart" title={`${series.length} 日${evName(e)}評分趨勢`} />
+      <TrendLine fs={series} today={today} onOpen={(g) => setD(g.date)} />
+      <View style={{ marginTop: 10 }}><ChipRow>{series.map((g) => <Chip key={g.date} label={dayLabel(g.date, today, false)} active={g.date === f.date} onPress={() => setD(g.date)} />)}</ChipRow></View>
+    </Card>
+  );
+  const cond = (
+    <Card>
+      <CardHead icon="cloudy" title="觀賞條件" />
+      <Conditions f={f} />
+    </Card>
+  );
+  const path = (
+    <Card>
+      <CardHead icon="navigate-circle-outline" title="往太陽方向的低雲" />
+      <PathProfile f={f} />
+    </Card>
+  );
+  const shoot = <ShootTips f={f} x={x} />;
+  const history = (
+    <Card>
+      <CardHead icon="images-outline" title="歷史實況" />
+      <StateCard kind="empty" text="尚未啟用：需要使用者回報實際天空的照片與評分，並有後端儲存，之後才能顯示這個景點過去的實況。" />
+    </Card>
+  );
+  if (wide) {
+    const left = <>{hero}{evChips}{actions}{summary}{probs}{shoot}</>;
+    const right = <>{trend}{cond}{path}{history}</>;
+    return <Grid wide ratio={[6, 5]}>{[left, right]}</Grid>;
+  }
+  const tabs: { key: DTab; label: string }[] = [
+    { key: 'today', label: `${dayLabel(f.date, today, false)}預測` },
+    { key: 'trend', label: `${series.length} 日趨勢` },
+    { key: 'shoot', label: '拍攝建議' },
+    { key: 'history', label: '歷史實況' },
+  ];
+  return (
+    <View style={{ gap: 14 }}>
       {hero}
-      {events.length > 1 && (
-        <ChipRow>
-          {events.map((k) => <Chip key={k} label={evName(k)} icon={evIcon(k)} active={k === e} onPress={() => setEv(k)} accent={evColor(k)} />)}
-        </ChipRow>
-      )}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button kind={fav ? 'ghost' : 'primary'} label={fav ? '已加入觀測計畫' : '加入觀測計畫'} icon={fav ? 'bookmark' : 'bookmark-outline'} onPress={() => toggleFav(x.id)} style={{ flex: 1 }} />
-        <Button kind="ghost" label="導航前往" icon="navigate-outline" onPress={() => openMaps(x)} style={{ flex: 1 }} />
+      {evChips}
+      <Segment items={tabs.map((t) => ({ ...t, color: T.sunset }))} value={tabSel} onChange={setTab} />
+      {tabSel === 'today' && <>{probs}{summary}{cond}</>}
+      {tabSel === 'trend' && <>{trend}{path}</>}
+      {tabSel === 'shoot' && shoot}
+      {tabSel === 'history' && history}
+      {actions}
+    </View>
+  );
+}
+
+type DTab = 'today' | 'trend' | 'shoot' | 'history';
+const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+const addMin = (hhmm: string, m: number) => {
+  const [h, mi] = hhmm.split(':').map(Number);
+  const t = (h * 60 + mi + m + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+/** 拍攝建議：全部由既有預測欄位組成（時間、方位、最佳時段、色調、雲海、起霧） */
+function ShootTips({ f, x }: { f: Forecast; x: Spot }) {
+  const dir = DIRS[Math.round(f.azimuth / 45) % 8];
+  const [a, b] = f.peak;
+  const start = addMin(f.time, Math.min(a, b)), end = addMin(f.time, Math.max(a, b));
+  const items: { icon: any; title: string; text: string }[] = [
+    { icon: 'time-outline', title: '最佳時段', text: `${start}–${end}（${evName(f.event)} ${f.time}）。建議提前 30 分鐘到場架設。` },
+    { icon: 'compass-outline', title: '拍攝方向', text: `太陽位在方位 ${f.azimuth}°，大約是${dir}方，鏡頭朝這個方向。` },
+    { icon: 'color-palette-outline', title: '預期色調', text: `${f.palette}。${f.clouds.high > f.clouds.mid ? '高雲較多，容易出現粉紫色。' : f.clouds.mid >= 20 ? '中雲較多，容易出現橘紅色。' : '雲量少，多半是乾淨的漸層。'}` },
+  ];
+  if (isMountain(x)) items.push({ icon: 'layers-outline', title: '雲海', text: f.sea_of_clouds ? '腳下低雲夠厚，條件成立，可以準備廣角拍雲海。' : '低雲不足或可能起霧，雲海條件不成立。' });
+  if (f.fog) items.push({ icon: 'water-outline', title: '起霧', text: '清晨可能起霧，前景能見度會變低。' });
+  if (f.p_blocked != null && f.p_blocked >= 50) items.push({ icon: 'cloud-outline', title: '被雲遮住的風險', text: `有 ${f.p_blocked}% 的系集成員算出光線會被遠方低雲擋住，出發前再看一次預測。` });
+  return (
+    <Card>
+      <CardHead icon="camera-outline" title="拍攝建議" />
+      <View style={{ gap: 12 }}>
+        {items.map((it) => (
+          <View key={it.title} style={{ flexDirection: 'row', gap: 10 }}>
+            <Icon name={it.icon} size={18} color={T.sunrise} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: T.fg, fontWeight: '700', fontSize: 14 }}>{it.title}</Text>
+              <Text style={ds.body}>{it.text}</Text>
+            </View>
+          </View>
+        ))}
       </View>
-      <Card>
-        <SectionTitle icon="chatbubble-ellipses-outline" title="預測摘要" right={<PeakNote f={f} />} />
-        <Reasons f={f} />
-      </Card>
-      <Card>
-        <SectionTitle icon="analytics-outline" title="觀賞機率" />
-        <ProbTiles f={f} mountain={mountain} />
-      </Card>
-    </>
+    </Card>
   );
-  const right = (
-    <>
-      <Card>
-        <SectionTitle icon="trending-up-outline" title={`未來 5 日${evName(e)}趨勢`} />
-        <TrendChart fs={series} today={today} selected={f.date} onSelect={setD} />
-        <ChipRow>{series.map((g) => <Chip key={g.date} label={dayLabel(g.date, today, false)} active={g.date === f.date} onPress={() => setD(g.date)} />)}</ChipRow>
-      </Card>
-      <Card>
-        <SectionTitle icon="partly-sunny-outline" title="觀賞條件" />
-        <Conditions f={f} />
-      </Card>
-      <Card>
-        <SectionTitle icon="navigate-circle-outline" title="往太陽方向的低雲" />
-        <PathProfile f={f} />
-      </Card>
-    </>
-  );
-  return <Grid wide={wide} ratio={[6, 5]}>{[left, right]}</Grid>;
 }
 
 export function PageTitle({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: React.ReactNode }) {
@@ -546,5 +515,7 @@ const st = StyleSheet.create({
   rowLbl: { color: T.fg, fontSize: 14, fontWeight: '600' },
   mwHead: { flex: 1, textAlign: 'center', color: T.muted, fontSize: 11.5 },
   mwCell: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  fLbl: { color: T.muted, fontSize: 13, width: 32 },
   back: { width: 38, height: 38, borderRadius: 12, backgroundColor: T.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.line },
 });

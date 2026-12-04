@@ -1,29 +1,57 @@
-// SkyGlow Design System：Atmospheric Dark
+// Skyline Design System：Atmospheric Dark
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, type ViewStyle, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Image, type ViewStyle, type StyleProp, type TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
 export const T = {
+  // 依 Skyline UI Kit design-tokens.json
   bg: '#090D18',
-  bg2: '#0E1424',
-  card: '#151D30',
-  card2: '#1C2640',
-  line: 'rgba(150,163,184,0.16)',
-  fg: '#EEF2F8',
+  bg2: '#0C1427',
+  sidebar: '#0C1427',
+  card: 'rgba(21,29,48,0.86)',
+  cardSolid: '#151D30',
+  card2: '#1C2740',
+  border: '#34415B',
+  line: 'rgba(170,190,235,0.16)',
+  fg: '#F5F7FF',
   muted: '#96A3B8',
-  dim: '#5F6B80',
+  dim: '#66738C',
   sunset: '#FF9671',
   sunrise: '#F6BD77',
   quality: '#63DCC6',
-  good: '#9DB0FF',
-  r: { sm: 10, md: 16, lg: 22 },
+  accent: '#B48BFA',
+  danger: '#FF748F',
+  good: '#B48BFA',
+  r: { sm: 10, md: 14, lg: 22 },
+  bp: { mobile: 640, tablet: 1024, desktop: 1440 },
+  sidebarW: 224,
+  contentMax: 1680,
 };
 
 /* 等級定義與既有模型一致：0–29 普通、30–59 不錯、60–79 很美、80+ 火燒雲 */
 export function gradeColor(score: number) {
   return score >= 80 ? T.sunset : score >= 60 ? T.quality : score >= 30 ? T.good : T.muted;
 }
+/* 景觀示意插圖（Hank 提供，非實景照片）：依景點類型與事件挑選 */
+export const SCENES = {
+  coast: require('../assets/scenes/coastal-sunset.jpg'),
+  cape: require('../assets/scenes/cape-sunrise.jpg'),
+  mountain: require('../assets/scenes/mountain-cloudsea.jpg'),
+  city: require('../assets/scenes/city-night.jpg'),
+};
+export function sceneFor(event?: string, elev = 0) {
+  if (elev >= 1500) return SCENES.mountain;
+  return event === 'sunrise' ? SCENES.cape : SCENES.coast;
+}
+
+import { PHOTOS, type Photo } from './photos';
+/** 景點圖片：有授權實景照片就用照片，否則用示意插圖 */
+export function spotImage(event: string | undefined, spot?: { id: string; elev: number } | null): { src: any; photo?: Photo } {
+  const photo = spot ? PHOTOS[spot.id] : undefined;
+  return photo ? { src: photo.src, photo } : { src: sceneFor(event, spot?.elev ?? 0) };
+}
+
 export const evColor = (e: string) => (e === 'sunrise' ? T.sunrise : T.sunset);
 export const evName = (e: string) => (e === 'sunrise' ? '日出' : '夕陽');
 
@@ -125,15 +153,25 @@ export function SkyStrip({ colors, height = 10, style }: { colors: string[]; hei
 }
 
 /** 天空場景：依預測色調畫出的抽象地平線（非照片） */
-export function SkyScene({ colors, height = 160, children, style }: { colors: string[]; height?: number; children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+export function SkyScene({ colors, height = 160, children, style, image, photo }: { colors: string[]; height?: number; children?: React.ReactNode; style?: StyleProp<ViewStyle>; image?: any; photo?: Photo }) {
   const cs = colors.length >= 2 ? colors : ['#2E3A66', '#FF9671'];
   const vertical = [T.bg2, ...cs] as [string, string, ...string[]];
   return (
     <View style={[{ height, overflow: 'hidden', borderRadius: T.r.lg }, style]}>
-      <LinearGradient colors={vertical} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={[ds.sun, { backgroundColor: cs[cs.length - 1] }]} />
-      <View style={ds.ridge1} />
-      <View style={ds.ridge2} />
+      {image ? (
+        <>
+          <Image source={image} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <LinearGradient colors={[cs[0] + '55', cs[cs.length - 1] + '33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={ds.illu}><Text style={ds.illuTxt} numberOfLines={1}>{photo ? `攝影：${photo.artist} · ${photo.license} · Wikimedia Commons` : '示意插圖'}</Text></View>
+        </>
+      ) : (
+        <>
+          <LinearGradient colors={vertical} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={[ds.sun, { backgroundColor: cs[cs.length - 1] }]} />
+          <View style={ds.ridge1} />
+          <View style={ds.ridge2} />
+        </>
+      )}
       <LinearGradient colors={['transparent', 'rgba(9,13,24,0.85)']} start={{ x: 0.5, y: 0.35 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 16 }}>{children}</View>
     </View>
@@ -202,6 +240,8 @@ export const ds = StyleSheet.create({
   sun: { position: 'absolute', width: 70, height: 70, borderRadius: 35, left: '50%', marginLeft: -35, bottom: 30, opacity: 0.85 },
   ridge1: { position: 'absolute', left: -40, right: '30%', bottom: -40, height: 90, backgroundColor: '#0B1020', borderTopRightRadius: 200, transform: [{ rotate: '-4deg' }] },
   ridge2: { position: 'absolute', left: '35%', right: -40, bottom: -50, height: 100, backgroundColor: '#0A0E1C', borderTopLeftRadius: 220, transform: [{ rotate: '5deg' }] },
+  illu: { position: 'absolute', top: 10, right: 10, maxWidth: '70%', backgroundColor: 'rgba(9,13,24,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  illuTxt: { color: 'rgba(245,247,255,0.75)', fontSize: 10.5 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, paddingHorizontal: 18, overflow: 'hidden' },
   btnGhost: { borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
   btnTxt: { fontSize: 15, fontWeight: '700' },

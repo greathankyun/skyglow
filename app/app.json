@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "天際 SkyGlow",
+    "name": "天際 Skyline",
     "slug": "skyglow",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0F0E18",
+    "backgroundColor": "#090D18",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0F0E18"
+      "backgroundColor": "#090D18"
     },
     "ios": {
       "supportsTablet": true,
@@ -23,7 +23,7 @@
       "package": "app.skyglow.tw",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#1F2257",
+        "backgroundColor": "#090D18",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       },
@@ -33,10 +33,10 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "天際 SkyGlow",
-      "shortName": "SkyGlow",
-      "themeColor": "#1F2257",
-      "backgroundColor": "#0F0E18"
+      "name": "天際 Skyline",
+      "shortName": "Skyline",
+      "themeColor": "#090D18",
+      "backgroundColor": "#090D18"
     },
     "plugins": [
       [
@@ -47,7 +47,7 @@
       ]
     ],
     "experiments": {
-      "baseUrl": "/skyglow"
+      "baseUrl": "/skyline"
     }
   }
 }
