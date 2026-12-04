@@ -8,6 +8,7 @@ import { T, ds, Card, GradePill, Icon, Meter, evColor, evName, gradeColor, dayLa
 import { evIcon, PeakNote } from './parts';
 import { ScoreRing, TrendLine, RecoCard, RankLine, StateCard, CardHead, LinkBtn, Segment } from './widgets';
 import { SmartMap } from './map';
+import { untilText } from './extras';
 import type { Nav } from './screens';
 
 export type Size = 'xl' | 'lg' | 'md' | 'sm';
@@ -23,6 +24,7 @@ export function useDayRanking(date: string, event?: Ev) {
 }
 
 function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast; event: Ev; spot: Spot | null; today: string; past?: boolean; onPress?: () => void; tall?: boolean }) {
+  const { now } = useApp();
   const c = evColor(event);
   const label = event === 'sunrise' ? '日出預測' : '夕陽預測';
   if (!f) {
@@ -50,7 +52,7 @@ function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast;
           <Text style={st.sunTime}>{f.time}</Text>
           <Text style={st.sunMeta} numberOfLines={1}>{f.palette} · 很美機率 {f.p_good ?? '—'}%</Text>
         </View>
-        <Text style={st.sunTag}>{dayLabel(f.date, today, false)}{past ? ' · 已過' : ''}</Text>
+        <Text style={st.sunTag}>{dayLabel(f.date, today, false)}{past ? ' · 已過' : untilText(f, now) ? ` · ${untilText(f, now)}` : ''}</Text>
       </View>
       <View style={{ flex: 1 }} />
       <View style={st.sunFoot}>

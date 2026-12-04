@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { type RealMapProps, TILE_URL, ATTRIBUTION, DARK_CSS, TW_BOUNDS, toMarkers, markerHtml } from './realmap.shared';
 
-export function RealMap({ points, selected, onSelect, height, onFail, compact }: RealMapProps) {
+export function RealMap({ points, selected, onSelect, height, onFail, compact, ray }: RealMapProps) {
   const host = useRef<any>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -36,6 +36,10 @@ export function RealMap({ points, selected, onSelect, height, onFail, compact }:
     const g = layer.current;
     if (!g) return;
     g.clearLayers();
+    if (ray) {
+      L.polyline([ray.from, ray.to], { color: ray.color, weight: 2.5, opacity: 0.9, dashArray: '6 6', interactive: false }).addTo(g);
+      for (const p of ray.dots) L.circleMarker(p, { radius: 3.5, color: ray.color, weight: 1.5, fillColor: '#090D18', fillOpacity: 1, interactive: false }).addTo(g);
+    }
     for (const mk of toMarkers(points)) {
       const active = mk.id === selected;
       const r = mk.score == null ? 10 : compact ? 26 : 30;
@@ -44,7 +48,7 @@ export function RealMap({ points, selected, onSelect, height, onFail, compact }:
       if (mk.score != null) marker.on('click', () => cb.current.onSelect?.(mk.id));
       marker.addTo(g);
     }
-  }, [points, selected, compact]);
+  }, [points, selected, compact, ray?.to[0], ray?.to[1], ray?.color]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <View ref={host} style={{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0E1526' }} accessibilityLabel="台灣景點地圖（OpenStreetMap）" />;
 }

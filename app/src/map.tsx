@@ -3,6 +3,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import Svg, { Path, Circle, G, Text as SvgText } from 'react-native-svg';
 import { RealMap } from './realmap';
+import type { Ray } from './realmap.shared';
 import type { Forecast, Spot } from './lib/model';
 import { T, gradeColor } from './theme';
 import { SVG_FONT } from './parts';
@@ -49,7 +50,7 @@ export function TaiwanMap({ points, selected, onSelect, height = 420, labels = t
 }
 
 /** 有網路時用真實地圖（OpenStreetMap），離線或底圖載入失敗時改用示意地圖 */
-export function SmartMap(props: { points: MapPoint[]; selected?: string; onSelect?: (id: string) => void; height: number; compact?: boolean; online: boolean }) {
+export function SmartMap(props: { points: MapPoint[]; selected?: string; onSelect?: (id: string) => void; height: number; compact?: boolean; online: boolean; ray?: Ray }) {
   const [failed, setFailed] = React.useState(false);
   if (!props.online || failed) {
     return (
@@ -59,5 +60,5 @@ export function SmartMap(props: { points: MapPoint[]; selected?: string; onSelec
       </>
     );
   }
-  return <RealMap points={props.points} selected={props.selected} onSelect={props.onSelect} height={props.height} compact={props.compact} onFail={() => setFailed(true)} />;
+  return <RealMap points={props.points} selected={props.selected} onSelect={props.onSelect} height={props.height} compact={props.compact} ray={props.ray} onFail={() => setFailed(true)} />;
 }
