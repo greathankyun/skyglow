@@ -238,7 +238,7 @@ def archive_and_verify(out_spots, spots, today):
     tomorrow = (today + dt.timedelta(days=1)).isoformat()
     run_at = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="minutes")
     snap = {f"{sp['id']}|{f['event']}": {"score": f["score"], "time": f["time"], "azimuth": f["azimuth"], "run": run_at}
-            for sp in out_spots for f in sp["forecasts"] if f["date"] == tomorrow}
+            for sp in out_spots if not sp.get("stale") for f in sp["forecasts"] if f["date"] == tomorrow}
     if snap:  # 同一天多次執行時，保留當天最後一次（仍是前一天做的預測）
         (pred_dir / f"{tomorrow}.json").write_text(json.dumps(snap, ensure_ascii=False, indent=0), encoding="utf-8")
     vfile = ARCHIVE / "verify.json"
@@ -302,6 +302,14 @@ def run():
     spots = json.loads((HERE / "spots.json").read_text(encoding="utf-8"))
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
     out_spots = []
+    # 上一次發布的 data.json（GitHub Actions 會先存成 prev.json），某景點這次抓不到時沿用
+    prev = {}
+    for cand in (Path("prev.json"), HERE.parent / "prev.json"):
+        try:
+            prev = {x["id"]: x for x in json.loads(cand.read_text(encoding="utf-8"))["spots"]}
+            break
+        except Exception:
+            pass
     for sp in spots:
         try:
             mountain = sp["elev"] >= 1500
@@ -394,7 +402,14 @@ def run():
                              | {"forecasts": fcs, "nights": nights, "risk": risk})
         except Exception as e:  # 單一景點失敗不影響其他景點
             print(f"skip {sp['id']}: {e}", file=sys.stderr)
-        time.sleep(0.5)
+            old = prev.get(sp["id"])
+            if old:  # 沿用上一次成功的預測（只留今天以後），景點不會從 app 消失
+                old = dict(old, forecasts=[f for f in old.get("forecasts", []) if f["date"] >= today.isoformat()],
+                           nights=[n for n in old.get("nights", []) if n["date"] >= today.isoformat()],
+                           risk=[r for r in old.get("risk", []) if r["date"] >= today.isoformat()], stale=True)
+                out_spots.append(old)
+                print(f"  kept previous forecast for {sp['id']}", file=sys.stderr)
+        time.sleep(1.5)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
     data = {"generated_at": now.isoformat(timespec="minutes"), "model": "ECMWF IFS 0.25° + ECMWF ENS（Open-Meteo）",
             "spots": out_spots}
