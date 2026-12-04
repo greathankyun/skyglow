@@ -54,8 +54,8 @@ export function ProbTiles({ f, mountain }: { f: Forecast; mountain?: boolean }) 
         <View style={st.flagRow}>
           <Icon name="layers-outline" size={16} color={f.sea_of_clouds ? T.quality : T.dim} />
           <Text style={[ds.small, { flex: 1 }]}>
-            {f.sea_of_clouds ? '雲海：條件成立，腳下低雲夠厚、山頂在雲層之上' : '雲海：條件不足'}
-            <Text style={{ color: T.dim }}>（依低雲與海拔判斷，尚無機率）</Text>
+            {f.sea_score != null ? `雲海指數 ${f.sea_score}／100` : f.sea_of_clouds ? '雲海：條件成立，腳下低雲夠厚、山頂在雲層之上' : '雲海：條件不足'}
+            <Text style={{ color: T.dim }}>（依低雲量與山頂濕度估算，不是機率）</Text>
           </Text>
         </View>
       )}

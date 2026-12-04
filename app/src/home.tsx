@@ -9,6 +9,7 @@ import { evIcon, PeakNote } from './parts';
 import { ScoreRing, TrendLine, RecoCard, RankLine, StateCard, CardHead, LinkBtn, Segment } from './widgets';
 import { SmartMap } from './map';
 import { untilText } from './extras';
+import { TonightCard, SeasonCard } from './unique';
 import type { Nav } from './screens';
 
 export type Size = 'xl' | 'lg' | 'md' | 'sm';
@@ -103,7 +104,7 @@ function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Lo
     f.p_good != null && { icon: 'star-outline', label: '很美機率', v: `${f.p_good}%`, color: T.sunrise },
     f.p_fire != null && { icon: 'flame-outline', label: '火燒雲機率', v: `${f.p_fire}%`, color: T.sunset },
     mountain
-      ? { icon: 'layers-outline', label: '雲海', v: f.sea_of_clouds ? '條件成立' : '條件不足', color: T.quality }
+      ? { icon: 'layers-outline', label: '雲海指數', v: f.sea_score != null ? `${f.sea_score}` : f.sea_of_clouds ? '條件成立' : '條件不足', color: T.quality }
       : f.p_blocked != null && { icon: 'cloud-outline', label: '被雲遮住', v: `${f.p_blocked}%`, color: T.muted },
   ] : []).filter(Boolean) as { icon: IconName; label: string; v: string; color: string }[];
   return (
@@ -122,7 +123,7 @@ function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Lo
             ))}
           </View>}
           <Text style={[ds.small, { color: T.dim, marginTop: 10 }]}>
-            {f.members ? `ECMWF ${f.members} 個系集成員` : '系集資料暫缺'}{f.range[0] != null ? `，分數可能範圍 ${f.range[0]}–${f.range[1]}` : ''}{mountain ? '。雲海目前只有成立判斷，沒有機率' : ''}
+            {f.members ? `ECMWF ${f.members} 個系集成員` : '系集資料暫缺'}{f.range[0] != null ? `，分數可能範圍 ${f.range[0]}–${f.range[1]}` : ''}{mountain ? '。雲海指數依低雲量與山頂濕度估算' : ''}
           </Text>
         </>
       )}
@@ -208,6 +209,9 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
     </Card>
   );
   const cond = <CondCard f={focus} load={load} />;
+  const openView = (x: Spot, d: string) => nav.openSpot(x.id, undefined, d);
+  const tonight = <View style={{ flex: 1.6, minWidth: 0 }}><TonightCard onOpen={openView} /></View>;
+  const season = <View style={{ flex: 1, minWidth: 0 }}><SeasonCard onOpen={openView} /></View>;
   const trend = <TrendCard key={spot?.id} spot={spot} today={today} onOpen={open} load={load} />;
   const rank = (
     <Card style={{ flex: 1.25 }}>
@@ -252,6 +256,7 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
           <View style={{ flex: 1, minWidth: 0 }}>{mapCard}</View>
         </View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{cond}{trend}{rank}</View>
+        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{tonight}{season}</View>
       </View>
     );
   }
@@ -264,6 +269,7 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
         <View style={{ flexDirection: 'row', gap: G }}>{reco}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{trend}{cond}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{rank}{mapCard}</View>
+        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{tonight}{season}</View>
       </View>
     );
   }
@@ -271,7 +277,7 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
     <View style={{ gap: G }}>
       {head}{status}
       {size === 'sm' ? <><Row>{sunrise}</Row><Row>{sunset}</Row></> : <Row g={G}>{sunrise}{sunset}</Row>}
-      <Row>{prob}</Row><Row>{best}</Row><Row>{cond}</Row><Row>{reco}</Row><Row>{trend}</Row><Row>{rank}</Row><Row>{mapCard}</Row>
+      <Row>{prob}</Row><Row>{best}</Row><Row>{tonight}</Row><Row>{cond}</Row><Row>{reco}</Row><Row>{trend}</Row><Row>{rank}</Row><Row>{season}</Row><Row>{mapCard}</Row>
     </View>
   );
 }

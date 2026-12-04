@@ -9,7 +9,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 6,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "gaomei",
@@ -21,7 +26,12 @@
   "events": [
    "sunset"
   ],
-  "type": "濕地"
+  "type": "濕地",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "beimen",
@@ -33,7 +43,12 @@
   "events": [
    "sunset"
   ],
-  "type": "鹽田"
+  "type": "鹽田",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "sizihwan",
@@ -45,7 +60,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 6,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "xiyu",
@@ -58,7 +78,13 @@
    "sunset",
    "sunrise"
   ],
-  "type": "離島"
+  "type": "離島",
+  "bortle": 4,
+  "views": [
+   "sunset",
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "bitou",
@@ -70,7 +96,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "qixingtan",
@@ -82,7 +113,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "sanxiantai",
@@ -94,7 +130,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "hehuan",
@@ -107,7 +148,14 @@
    "sunrise",
    "sunset"
   ],
-  "type": "高山"
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "stars"
+  ]
  },
  {
   "id": "alishan",
@@ -119,7 +167,13 @@
   "events": [
    "sunrise"
   ],
-  "type": "高山"
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "cloudsea",
+   "stars"
+  ]
  },
  {
   "id": "fuguijiao",
@@ -132,7 +186,13 @@
    "sunset",
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "guanyinshan",
@@ -144,7 +204,12 @@
   "events": [
    "sunset"
   ],
-  "type": "山景"
+  "type": "山景",
+  "bortle": 6,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "xiangshan",
@@ -156,7 +221,12 @@
   "events": [
    "sunset"
   ],
-  "type": "城市"
+  "type": "城市",
+  "bortle": 8,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "qixingshan",
@@ -169,7 +239,14 @@
    "sunrise",
    "sunset"
   ],
-  "type": "山景"
+  "type": "山景",
+  "bortle": 6,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "nightview"
+  ]
  },
  {
   "id": "jiufen",
@@ -181,7 +258,12 @@
   "events": [
    "sunset"
   ],
-  "type": "山城"
+  "type": "山城",
+  "bortle": 6,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "heping",
@@ -193,7 +275,11 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 6,
+  "views": [
+   "sunrise"
+  ]
  },
  {
   "id": "sandiaojiao",
@@ -205,7 +291,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "waiao",
@@ -217,7 +308,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "taipingshan",
@@ -229,7 +325,13 @@
   "events": [
    "sunrise"
   ],
-  "type": "高山"
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "cloudsea",
+   "stars"
+  ]
  },
  {
   "id": "yongan",
@@ -241,7 +343,11 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 6,
+  "views": [
+   "sunset"
+  ]
  },
  {
   "id": "nanliao",
@@ -253,7 +359,11 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 6,
+  "views": [
+   "sunset"
+  ]
  },
  {
   "id": "wanggaoliao",
@@ -265,7 +375,12 @@
   "events": [
    "sunset"
   ],
-  "type": "城市"
+  "type": "城市",
+  "bortle": 8,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
  },
  {
   "id": "qingjing",
@@ -278,7 +393,14 @@
    "sunrise",
    "sunset"
   ],
-  "type": "高山"
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "stars"
+  ]
  },
  {
   "id": "sunmoonlake",
@@ -290,7 +412,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "湖泊"
+  "type": "湖泊",
+  "bortle": 5,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "tataka",
@@ -303,7 +430,14 @@
    "sunrise",
    "sunset"
   ],
-  "type": "高山"
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "stars"
+  ]
  },
  {
   "id": "wanggong",
@@ -315,7 +449,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "dongshi",
@@ -327,7 +466,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "yuguang",
@@ -339,7 +483,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 5,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "xiaoliuqiu",
@@ -351,7 +500,12 @@
   "events": [
    "sunset"
   ],
-  "type": "離島"
+  "type": "離島",
+  "bortle": 4,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "guanshan",
@@ -363,7 +517,12 @@
   "events": [
    "sunset"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 4,
+  "views": [
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "longpan",
@@ -375,7 +534,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "taimali",
@@ -387,7 +551,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "jialulan",
@@ -399,7 +568,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "lyudao",
@@ -412,7 +586,13 @@
    "sunrise",
    "sunset"
   ],
-  "type": "離島"
+  "type": "離島",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "sunset",
+   "stars"
+  ]
  },
  {
   "id": "shitiping",
@@ -424,7 +604,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "qingshui",
@@ -436,7 +621,12 @@
   "events": [
    "sunrise"
   ],
-  "type": "海岸"
+  "type": "海岸",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
  },
  {
   "id": "kuibishan",
@@ -448,6 +638,119 @@
   "events": [
    "sunrise"
   ],
-  "type": "離島"
+  "type": "離島",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "stars"
+  ]
+ },
+ {
+  "id": "taipei101",
+  "name": "台北101觀景台",
+  "region": "台北",
+  "lat": 25.034,
+  "lon": 121.5645,
+  "elev": 382,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市",
+  "bortle": 8,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
+ },
+ {
+  "id": "wenhua",
+  "name": "陽明山文化大學後山",
+  "region": "台北",
+  "lat": 25.1366,
+  "lon": 121.5395,
+  "elev": 380,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市",
+  "bortle": 8,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
+ },
+ {
+  "id": "zhongzheng",
+  "name": "基隆中正公園",
+  "region": "基隆",
+  "lat": 25.132,
+  "lon": 121.747,
+  "elev": 60,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市",
+  "bortle": 7,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
+ },
+ {
+  "id": "shoushan",
+  "name": "壽山情人觀景台",
+  "region": "高雄",
+  "lat": 22.6388,
+  "lon": 120.2779,
+  "elev": 150,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市",
+  "bortle": 8,
+  "views": [
+   "sunset",
+   "nightview"
+  ]
+ },
+ {
+  "id": "yuanfeng",
+  "name": "鳶峰",
+  "region": "南投",
+  "lat": 24.118,
+  "lon": 121.238,
+  "elev": 2756,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "高山",
+  "bortle": 3,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "stars"
+  ]
+ },
+ {
+  "id": "xiding",
+  "name": "隙頂",
+  "region": "嘉義",
+  "lat": 23.4721,
+  "lon": 120.7081,
+  "elev": 1200,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "山景",
+  "bortle": 4,
+  "views": [
+   "sunrise",
+   "sunset",
+   "cloudsea",
+   "stars"
+  ]
  }
 ]

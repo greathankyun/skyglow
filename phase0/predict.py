@@ -156,6 +156,17 @@ def reasons(d):
     return r
 
 
+def sea_score(low, path_low, mid, hi, rh, fog):
+    """雲海指數 0–100：腳下（本地與光路）低雲越厚、上方中高雲越少、山頂沒被雲包住，分數越高。
+    只用低雲量與山頂濕度估算，沒有雲頂高度資料，所以是指數而不是機率。"""
+    if fog:
+        return 0
+    below = max(0.0, min(1.0, (max(low, path_low) - 35) / 55))      # 低雲 35% 以下幾乎不會有雲海，90% 滿分
+    above = 1 - 0.7 * max(mid, hi) / 100                              # 上方被中高雲蓋住會變灰
+    dry = 1.0 if rh < 88 else max(0.0, (98 - rh) / 10)                # 山頂濕度接近飽和代表可能在雲裡
+    return round(100 * below * above * dry)
+
+
 def inputs(loc, pathd, aq, t, ev, mountain):
     """把 Open-Meteo 逐時資料整理成評分需要的輸入（預測與事後驗證共用同一套）。"""
     g = lambda name: at(loc[name], loc["time"], t)
@@ -294,6 +305,7 @@ def run():
     for sp in spots:
         try:
             mountain = sp["elev"] >= 1500
+            sea_spot = mountain or "cloudsea" in sp.get("views", [])
             # 1) 先抓景點本身的日出日落時刻
             base = get("https://api.open-meteo.com/v1/forecast", {
                 "latitude": sp["lat"], "longitude": sp["lon"], "daily": "sunrise,sunset",
@@ -359,6 +371,7 @@ def run():
                     info = dict(path_low=path_low, high=hi, mid=mid, low=low, mountain=mountain, fog=fog,
                                 aod=aod, rain_cleared=rain_cleared)
                     sea = mountain and low >= 50 and not fog
+                    seai = sea_score(low, path_low, mid, hi, rh, fog) if sea_spot else None
                     fcs.append({
                         "date": t[:10], "event": ev, "time": t[11:16], "azimuth": round(az),
                         "score": round(s), "score_det": round(det_s), "grade": grade(s),
@@ -373,10 +386,11 @@ def run():
                         "visibility_km": None if vis is None else round(vis / 1000, 1),
                         "sub": {k: round(v, 2) for k, v in sub.items()},
                         "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
-                        "sea_of_clouds": sea, "fog": fog, "reasons": reasons(info)})
+                        "sea_of_clouds": sea, "sea_score": seai, "fog": fog, "reasons": reasons(info)})
             fcs.sort(key=lambda f: (f["date"], f["event"] != "sunrise"))
             nights, risk = night_and_risk(sp)
             out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")}
+                             | {k: sp[k] for k in ("views", "bortle") if k in sp}
                              | {"forecasts": fcs, "nights": nights, "risk": risk})
         except Exception as e:  # 單一景點失敗不影響其他景點
             print(f"skip {sp['id']}: {e}", file=sys.stderr)
