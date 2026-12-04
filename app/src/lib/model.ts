@@ -1,4 +1,4 @@
-// 天際 SkyGlow 預測模型（與 phase0/predict.py 同一套規則，供「目前位置」在手機上即時計算）
+// 天際 Skyline 預測模型（與 phase0/predict.py 同一套規則，供「目前位置」在手機上即時計算）
 
 export type EventKind = 'sunrise' | 'sunset';
 
@@ -20,6 +20,7 @@ export type Forecast = {
   aod: number;
   pm25: number | null;
   rh: number;
+  temp?: number | null;
   visibility_km: number | null;
   sub: { L: number; C: number; A: number; B: number };
   palette: string;
@@ -45,7 +46,7 @@ export type Spot = {
 export type SpotsData = { generated_at: string; model: string; spots: Spot[] };
 
 const TZ = 'Asia/Taipei';
-const DAYS = 5;
+const DAYS = 7;
 const MODEL = 'ecmwf_ifs025';
 const PATH_KM = [25, 50, 100, 150, 200, 300];
 const PATH_W = [0.05, 0.15, 0.25, 0.25, 0.2, 0.1];
@@ -160,7 +161,7 @@ async function getJson(url: string, params: Record<string, string | number>) {
   }
 }
 
-/** 計算任意座標未來 5 天的日出與夕陽預測。 */
+/** 計算任意座標未來 7 天的日出與夕陽預測。 */
 export async function forecastFor(lat: number, lon: number, elev = 0): Promise<Forecast[]> {
   const base = await getJson('https://api.open-meteo.com/v1/forecast', {
     latitude: lat, longitude: lon, daily: 'sunrise,sunset', timezone: TZ, forecast_days: DAYS,
@@ -242,6 +243,7 @@ export async function forecastFor(lat: number, lon: number, elev = 0): Promise<F
         clouds: { high: Math.round(hi), mid: Math.round(mid), low: Math.round(low), path_low: Math.round(pathLow) },
         path_profile: profile.map((v) => Math.round(v)),
         aod: Math.round(aod * 100) / 100, pm25: pm == null ? null : Math.round(pm), rh: Math.round(rh),
+        temp: g('temperature_2m') == null ? null : Math.round(g('temperature_2m')!),
         visibility_km: vis == null ? null : Math.round(vis / 100) / 10,
         sub: { L: +det1.sub.L.toFixed(2), C: +det1.sub.C.toFixed(2), A: +det1.sub.A.toFixed(2), B: +det1.sub.B.toFixed(2) },
         palette: pname, colors: cols, peak: peakWindow(ev, hi, mid),
@@ -254,7 +256,7 @@ export async function forecastFor(lat: number, lon: number, elev = 0): Promise<F
   return out;
 }
 
-export const DATA_URL = 'https://greathankyun.github.io/skyglow/data.json';
+export const DATA_URL = 'https://greathankyun.github.io/skyline/data.json';
 
 export async function fetchSpots(): Promise<SpotsData> {
   const r = await fetch(DATA_URL + '?t=' + Math.floor(Date.now() / 6e5));

@@ -3,19 +3,18 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
-const BASE = '/skyglow/';
+const BASE = '/skyline/';
 
 const manifest = {
-  name: '天際 SkyGlow',
-  short_name: 'SkyGlow',
+  name: '天際 Skyline',
+  short_name: 'Skyline',
   description: '預測哪裡、什麼時候能看到好看的日出與夕陽',
   lang: 'zh-Hant-TW',
   start_url: BASE,
   scope: BASE,
   display: 'standalone',
-  orientation: 'portrait',
-  background_color: '#0F0E18',
-  theme_color: '#1F2257',
+    background_color: '#090D18',
+  theme_color: '#090D18',
   icons: [
     { src: BASE + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
     { src: BASE + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
@@ -33,7 +32,7 @@ const files = [];
   }
 })(DIST);
 const version = Date.now().toString(36);
-const sw = `const CACHE='skyglow-${version}';
+const sw = `const CACHE='skyline-${version}';
 const SHELL=${JSON.stringify([BASE, ...files.filter((f) => !f.endsWith('sw.js'))])};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -58,9 +57,20 @@ const head = `
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SkyGlow">
+<meta name="apple-mobile-web-app-title" content="Skyline">
 <meta name="description" content="${manifest.description}">
-<style>html,body{background:#0F0E18}</style>
+<meta name="theme-color" content="#090D18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+html,body{background:#090D18}
+div[dir="auto"]:not([style*="font-family"]),input,textarea{font-family:Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif!important}
+:focus-visible{outline:2px solid #F6BD77!important;outline-offset:2px}
+input::placeholder{color:#6B7891}
+input:focus-visible{outline:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('${BASE}sw.js',{scope:'${BASE}'}))}</script>
 `;
 html = html.replace('</head>', head + '</head>');

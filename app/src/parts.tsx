@@ -1,9 +1,9 @@
 // 各頁共用的預測元件：全部直接讀取模型輸出的欄位
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, Image } from 'react-native';
 import Svg, { Rect, Text as SvgText, Line } from 'react-native-svg';
 import type { Forecast, Spot } from './lib/model';
-import { T, ds, Card, GradePill, Icon, Meter, SkyStrip, Score, evColor, evName, gradeColor, dayLabel, weekday, type IconName } from './theme';
+import { T, ds, Card, GradePill, Icon, Meter, SkyStrip, Score, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, type IconName } from './theme';
 
 export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif' : undefined;
 export const evIcon = (e: string): IconName => (e === 'sunrise' ? 'sunny-outline' : 'partly-sunny-outline');
@@ -76,7 +76,7 @@ export function Conditions({ f }: { f: Forecast }) {
       <Meter icon="cloud-outline" label="本地低雲" value={f.clouds.low} display={`${f.clouds.low}%`} color={T.muted} />
       <Meter icon="navigate-outline" label="光路低雲" value={f.clouds.path_low} display={`${f.clouds.path_low}%`} color={f.clouds.path_low >= 60 ? T.sunset : T.quality} />
       <View style={st.condGrid}>
-        <Cond icon="eye-outline" label="能見度" value={f.visibility_km == null ? '—' : `${f.visibility_km} km`} />
+        <Cond icon="eye-outline" label="能見度" value={f.visibility_km == null ? '資料不足' : `${f.visibility_km} km`} />
         <Cond icon="leaf-outline" label="氣膠 AOD" value={f.aod.toFixed(2)} />
         <Cond icon="water-outline" label="濕度" value={`${f.rh}%`} />
         <Cond icon="speedometer-outline" label="PM2.5" value={f.pm25 == null ? '—' : `${f.pm25}`} />
@@ -105,7 +105,10 @@ export function SpotRow({ rank, x, f, today, onPress, fav, compact }: { rank?: n
       style={({ hovered, pressed }: any) => [st.row, (hovered || pressed) && { backgroundColor: T.card2 }]}>
       {rank != null && <Text style={[st.rank, rank <= 3 && { color: T.sunrise }]}>{rank}</Text>}
       <View style={st.thumb}>
-        <SkyStrip colors={f.colors} height={compact ? 40 : 52} style={{ borderRadius: 12 }} />
+        <View style={{ height: compact ? 40 : 52, borderRadius: 12, overflow: 'hidden' }}>
+          <Image source={sceneFor(f.event, x.elev)} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
+          <SkyStrip colors={f.colors} height={5} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 0 }} />
+        </View>
         <View style={st.thumbIcon}><Icon name={evIcon(f.event)} size={14} color="#fff" /></View>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

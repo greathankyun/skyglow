@@ -98,8 +98,32 @@ function useStore() {
   const spots = sp.data?.spots ?? [];
   const findSpot = useCallback((id: string) => (id === MY_ID ? mySpot : spots.find((x) => x.id === id) ?? null), [mySpot, spots]);
   const refresh = useCallback(() => { my.reload(); sp.reload(); }, [my.reload, sp.reload]);
-  return { my, sp, spots, mySpot, findSpot, favs, toggleFav, prefs, setPrefs, now, today: now.slice(0, 10), refresh };
+  // 介面狀態：頂部列選的地點與日期（只影響顯示，不改資料）
+  const [place, setPlace] = useState<string>(MY_ID);
+  const [dateSel, setDate] = useState<string | null>(null);
+  const today = now.slice(0, 10);
+  const dates = upcomingDates(mySpot ? [mySpot, ...spots] : spots, today);
+  const date = dateSel && dates.includes(dateSel) ? dateSel : dates[0] ?? today;
+  const placeSpot = findSpot(place) ?? mySpot;
+  const online = useOnline();
+  return { my, sp, spots, mySpot, findSpot, favs, toggleFav, prefs, setPrefs, now, today, refresh, place, setPlace, placeSpot, date, setDate, dates, online };
 }
+
+function useOnline() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.addEventListener || typeof navigator === 'undefined') return;
+    const up = () => setOn(navigator.onLine !== false);
+    up();
+    window.addEventListener('online', up); window.addEventListener('offline', up);
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', up); };
+  }, []);
+  return on;
+}
+
+/** 地區分組：依景點資料的 region 欄位對應 */
+export const AREA: Record<string, string> = { 新北: '北部', 台北: '北部', 基隆: '北部', 桃園: '北部', 新竹: '北部', 苗栗: '中部', 台中: '中部', 彰化: '中部', 南投: '中部', 雲林: '中部', 嘉義: '南部', 台南: '南部', 高雄: '南部', 屏東: '南部', 宜蘭: '東部', 花蓮: '東部', 台東: '東部', 澎湖: '離島', 金門: '離島', 馬祖: '離島', 綠島: '離島', 蘭嶼: '離島' };
+export const areaOf = (x: Spot) => AREA[x.region] ?? '其他';
 
 export type Store = ReturnType<typeof useStore>;
 const Ctx = createContext<Store | null>(null);
@@ -119,6 +143,6 @@ export function pickForecast(x: Spot, date: string, event?: 'sunrise' | 'sunset'
   return fs.sort((a, b) => b.score - a.score)[0];
 }
 
-export function upcomingDates(spots: Spot[], today: string, n = 5) {
+export function upcomingDates(spots: Spot[], today: string, n = 7) {
   return [...new Set(spots.flatMap((x) => x.forecasts.map((f) => f.date)))].filter((d) => d >= today).sort().slice(0, n);
 }

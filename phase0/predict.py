@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""天際 SkyGlow Phase 0：10 個景點的日出 / 夕陽好看程度預測。
+"""天際 Skyline Phase 0：10 個景點的日出 / 夕陽好看程度預測。
 
 資料：Open-Meteo（ECMWF IFS 0.25° 決定性預報 + ECMWF 系集 + CAMS 空品）
 輸出：data.json（給看板頁面）與 history.jsonl（每次預測存檔，之後對照回報做驗證）
@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
-DAYS = 5
+DAYS = 7
 TZ = "Asia/Taipei"
 MODEL = "ecmwf_ifs025"
 PATH_KM = (25, 50, 100, 150, 200, 300)
@@ -250,6 +250,7 @@ def run():
                     "clouds": {"high": round(hi), "mid": round(mid), "low": round(low), "path_low": round(path_low)},
                     "path_profile": [round(v) for v in profile],
                     "aod": round(aod, 2), "pm25": None if pm is None else round(pm), "rh": round(rh),
+                    "temp": None if g("temperature_2m") is None else round(g("temperature_2m")),
                     "visibility_km": None if vis is None else round(vis / 1000, 1),
                     "sub": {k: round(v, 2) for k, v in sub.items()},
                     "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
