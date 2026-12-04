@@ -11,9 +11,11 @@
 
 Expo（React Native）專案，同一份程式碼產出 PWA 與 Android／iOS app。
 
-- **今天**：依目前位置，在手機上直接向 Open-Meteo 取資料並計算未來 5 天日出夕陽（`src/lib/model.ts`，與 `phase0/predict.py` 同一套規則）
-- **景點**：讀取 GitHub Pages 上每 6 小時更新的 `data.json`，10 個景點 × 5 天排行，點進去看光路低雲剖面與原因
-- **說明**：數字怎麼解讀
+單一頁總覽，不用切換分頁：
+
+- **我的位置**：依目前位置在手機上直接向 Open-Meteo 取資料計算（`src/lib/model.ts`，與 `phase0/predict.py` 同一套規則），顯示下一個日出／夕陽和 5 天分數格
+- **景點 5 天總覽**：10 個景點 × 5 天的分數矩陣（讀 GitHub Pages 上每 6 小時更新的 `data.json`），最上方標出今天夕陽與明天日出的最佳景點
+- 點任一格跳出詳細：色調、機率、雲層、原因、光路低雲剖面、Google 地圖
 
 ```bash
 cd app
