@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # 寫入 archive 分支（預測存檔與命中率驗證）
   pages: write
   id-token: write
 
@@ -38,8 +38,24 @@ jobs:
           npm ci
           npx expo export --platform web
           node scripts/pwa.mjs
-      - name: Compute spot forecasts
-        run: python3 phase0/predict.py app/dist
+      - name: Check out forecast archive
+        uses: actions/checkout@v4
+        with:
+          ref: archive
+          path: archive
+      - name: Keep previous forecast for change alerts
+        run: curl -sf https://greathankyun.github.io/skyline/data.json -o prev.json || true
+      - name: Compute spot forecasts and verify past ones
+        run: python3 phase0/predict.py app/dist archive
+      - name: Push alerts for big score jumps
+        run: python3 phase0/notify.py prev.json app/dist/data.json
+      - name: Save forecast archive
+        working-directory: archive
+        run: |
+          git config user.name "Skyline bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Forecast archive $(date -u +%FT%H:%MZ)" && git push)
       - uses: actions/configure-pages@v5
         with:
           enablement: true
