@@ -1,0 +1,43 @@
+name: Checks
+
+# 每個 PR 都跑：預測模型離線測試、TypeScript 型別檢查、網頁版建置
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Forecast model tests (offline, fake API)
+        run: python3 -m unittest discover -s phase0/tests -v
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Type check
+        working-directory: app
+        run: npx tsc --noEmit
+      - name: Web build
+        working-directory: app
+        env:
+          EXPO_NO_TELEMETRY: "1"
+        run: |
+          npx expo export --platform web
+          node scripts/pwa.mjs

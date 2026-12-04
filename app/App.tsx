@@ -8,7 +8,7 @@ import { T, Icon, dayLabel, evName, gradeColor, sceneFor, spotImage, type IconNa
 import { Rank, MapScreen, Plan, Me, Detail, PageTitle, type Route, type Tab, type Nav } from './src/screens';
 import { Home, type Size } from './src/home';
 import { HeroBackdrop } from './src/widgets';
-import { UpdateBanner } from './src/update';
+import { UpdateBanner, StaleBanner } from './src/update';
 
 const TABS: { key: Tab; label: string; icon: IconName; on: IconName; title: string }[] = [
   { key: 'home', label: '首頁', icon: 'home-outline', on: 'home', title: '今日預測' },
@@ -228,7 +228,7 @@ function Shell() {
             {route.detail
               ? <PageTitle title={spot?.name ?? '景點'} sub="景點詳細" onBack={nav.back} />
               : route.tab !== 'home' && <PageTitle title={tab.title} sub={sub} />}
-            <UpdateBanner />{body}
+            <UpdateBanner /><StaleBanner />{body}
           </View>
         </ScrollView>
         {!sidebar && (
