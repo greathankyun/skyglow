@@ -38,7 +38,7 @@ function TopBar({ nav, menu, setMenu, compact, roomy }: { nav: Nav; menu: Menu; 
     <View style={{ zIndex: menu === 'place' ? 30 : 1 }}>
       <Pressable onPress={() => toggle('place')} style={st.pill} accessibilityRole="button" accessibilityLabel="選擇地點" accessibilityState={{ expanded: menu === 'place' }}>
         <Icon name="location" size={17} color={T.fg} />
-        <Text style={st.pillTxt} numberOfLines={1}>{cur ? cur.name : '取得位置中'}</Text>
+        <Text style={st.pillTxt} numberOfLines={1}>{cur ? cur.name : app.my.loc ? (app.my.loc.label === '目前位置' ? '我的位置' : app.my.loc.label) : '取得位置中'}</Text>
         <Icon name="chevron-down" size={15} />
       </Pressable>
       {menu === 'place' && (
@@ -269,9 +269,9 @@ const st = StyleSheet.create({
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: 'transparent' },
   sideOn: { backgroundColor: 'rgba(99,220,198,0.10)', borderColor: 'rgba(99,220,198,0.45)' },
   sideTxt: { color: T.muted, fontSize: 15 },
-  soon: { marginLeft: 'auto', flexShrink: 0, color: T.dim, fontSize: 10, borderWidth: 1, borderColor: T.line, borderRadius: 6, paddingHorizontal: 4 },
+  soon: { marginLeft: 'auto', flexShrink: 0, color: T.dim, fontSize: 12, borderWidth: 1, borderColor: T.line, borderRadius: 6, paddingHorizontal: 4 },
   tagline: { color: 'rgba(245,247,255,0.7)', fontSize: 15, fontStyle: 'italic', textAlign: 'center', lineHeight: 24, marginBottom: 18 },
-  sideFoot: { color: T.dim, fontSize: 11.5, lineHeight: 17, textAlign: 'center' },
+  sideFoot: { color: T.dim, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, height: 40, borderRadius: 999, maxWidth: 260 },
   pillOutline: { borderWidth: 1, borderColor: 'rgba(170,190,235,0.3)', backgroundColor: 'rgba(12,20,39,0.55)' },
@@ -289,5 +289,5 @@ const st = StyleSheet.create({
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9E1F2' },
   tabbar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', backgroundColor: 'rgba(12,20,39,0.97)', borderTopWidth: 1, borderTopColor: T.line, paddingTop: 8 },
   tabItem: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48, justifyContent: 'center' },
-  tabTxt: { color: T.dim, fontSize: 11 },
+  tabTxt: { color: T.dim, fontSize: 12 },
 });

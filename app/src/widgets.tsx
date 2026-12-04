@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient as SvgLG, RadialGradient, Stop, Rect, Path, C
 import type { Forecast, Spot } from './lib/model';
 import { T, ds, Card, GradePill, Icon, SkyStrip, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, spotImage, type IconName } from './theme';
 import { SVG_FONT, evIcon } from './parts';
+import { confidence } from './lib/confidence';
 import { LinearGradient as LinearGradientRN } from 'expo-linear-gradient';
 
 /** 首頁主視覺背景：示意插圖＋預測色調，底部淡出到背景色 */
@@ -98,7 +99,7 @@ export function TrendLine({ fs, today, height = 220, onOpen }: { fs: Forecast[];
         {[0, 25, 50, 75, 100].map((g) => (
           <G key={g}>
             <Line x1={padL} x2={W - padR} y1={y(g)} y2={y(g)} stroke="rgba(170,190,235,0.12)" />
-            <SvgText x={padL - 8} y={y(g) + 4} fill={T.dim} fontSize={11} textAnchor="end">{g}</SvgText>
+            <SvgText x={padL - 8} y={y(g) + 4} fill={T.dim} fontSize={12} textAnchor="end">{g}</SvgText>
           </G>
         ))}
         {[30, 60, 80].map((g) => <Line key={'g' + g} x1={padL} x2={W - padR} y1={y(g)} y2={y(g)} stroke={gradeColor(g)} strokeOpacity={0.35} strokeDasharray="3 5" />)}
@@ -109,8 +110,8 @@ export function TrendLine({ fs, today, height = 220, onOpen }: { fs: Forecast[];
             {hi === i && <Line x1={x(i)} x2={x(i)} y1={top - 6} y2={y(0)} stroke="rgba(245,247,255,0.25)" />}
             <Circle cx={x(i)} cy={y(f.score)} r={hi === i ? 7 : 5} fill={T.bg} stroke={gradeColor(f.score)} strokeWidth={3} />
             <SvgText x={x(i)} y={y(f.score) - 12} fill={T.fg} fontSize={12.5} fontWeight="700" textAnchor="middle">{f.score}</SvgText>
-            <SvgText x={x(i)} y={height - 22} fill={f.date === today ? T.fg : T.muted} fontSize={11.5} textAnchor="middle">{f.date.slice(5).replace('-', '/')}</SvgText>
-            <SvgText x={x(i)} y={height - 7} fill={T.dim} fontSize={10.5} textAnchor="middle">{f.date === today ? '今天' : weekday(f.date)}</SvgText>
+            <SvgText x={x(i)} y={height - 22} fill={f.date === today ? T.fg : T.muted} fontSize={12} textAnchor="middle">{f.date.slice(5).replace('-', '/')}</SvgText>
+            <SvgText x={x(i)} y={height - 7} fill={T.dim} fontSize={12} textAnchor="middle">{f.date === today ? '今天' : weekday(f.date)}</SvgText>
             <Rect x={x(i) - (W - padL - padR) / Math.max(1, n) / 2} y={0} width={(W - padL - padR) / Math.max(1, n)} height={height} fill="transparent"
               onPressIn={() => setHi(i)} onPress={() => setHi(i)}
               {...(Platform.OS === 'web' ? ({ onMouseEnter: () => setHi(i), onMouseLeave: () => setHi((h) => (h === i ? null : h)) } as any) : {})} />
@@ -122,7 +123,7 @@ export function TrendLine({ fs, today, height = 220, onOpen }: { fs: Forecast[];
           <Text style={st.tipTxt}>
             <Text style={{ color: T.fg, fontWeight: '700' }}>{dayLabel(sel.date, today)} {evName(sel.event)} {sel.time}</Text>
             {'　'}{sel.score} 分 {sel.grade} · 很美 {sel.p_good ?? '—'}% · 火燒雲 {sel.p_fire ?? '—'}%
-            {sel.range[0] != null ? ` · 範圍 ${sel.range[0]}–${sel.range[1]}` : ''}
+            {` · ${confidence(sel, today).label}`}
           </Text>
           {onOpen && <Icon name="chevron-forward" size={14} />}
         </Pressable>
@@ -146,7 +147,7 @@ export function RecoCard({ rank, x, f, onPress, style }: { rank: number; x: Spot
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         <Text style={st.recoName} numberOfLines={1}>{x.name}</Text>
-        <Text style={[st.recoScore, { color: gradeColor(f.score) }]}>{f.score}<Text style={{ fontSize: 11, color: T.muted }}> 分</Text></Text>
+        <Text style={[st.recoScore, { color: gradeColor(f.score) }]}>{f.score}<Text style={{ fontSize: 12, color: T.muted }}> 分</Text></Text>
       </View>
       <Text style={ds.small} numberOfLines={1}>{x.region} · {f.palette}</Text>
     </Pressable>
@@ -172,12 +173,12 @@ export function RankLine({ rank, x, f, onPress, fav, onFav, today, note, badge }
       </View>
       {badge}
       <View style={{ alignItems: 'flex-end', gap: 3 }}>
-        <Text style={[st.rscore, { color: gradeColor(f.score) }]}>{f.score}<Text style={{ fontSize: 11, color: T.muted }}> 分</Text></Text>
+        <Text style={[st.rscore, { color: gradeColor(f.score) }]}>{f.score}<Text style={{ fontSize: 12, color: T.muted }}> 分</Text></Text>
         <GradePill score={f.score} grade={f.grade} small />
       </View>
       {onFav && (
-        <Pressable onPress={onFav} hitSlop={8} accessibilityRole="button" accessibilityLabel={fav ? `取消收藏 ${x.name}` : `收藏 ${x.name}`} style={{ padding: 4 }}>
-          <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? T.danger : T.dim} />
+        <Pressable onPress={onFav} hitSlop={8} accessibilityRole="button" accessibilityLabel={fav ? `取消收藏 ${x.name}` : `收藏 ${x.name}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginHorizontal: -6 }}>
+          <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? T.danger : T.dim} />
         </Pressable>
       )}
       <Icon name="chevron-forward" size={16} color={T.dim} />
@@ -193,7 +194,7 @@ export function StateCard({ kind, text, onRetry }: { kind: 'loading' | 'error' |
     <View style={st.state} accessibilityLiveRegion="polite">
       <Icon name={icon} size={18} color={col} />
       <Text style={[ds.body, { flex: 1, color: kind === 'error' ? T.fg : T.muted }]}>{text}</Text>
-      {onRetry && <Pressable onPress={onRetry} hitSlop={8} accessibilityRole="button"><Text style={{ color: T.sunrise, fontWeight: '700' }}>重試</Text></Pressable>}
+      {onRetry && <Pressable onPress={onRetry} hitSlop={8} accessibilityRole="button" style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: T.sunrise, fontWeight: '700' }}>重試</Text></Pressable>}
     </View>
   );
 }
@@ -213,7 +214,7 @@ export function CardHead({ icon, title, extra, right, color = T.sunrise }: { ico
 
 export function LinkBtn({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36 }}>
       <Text style={{ color: T.muted, fontSize: 13 }}>{label}</Text>
       <Icon name="chevron-forward" size={14} />
     </Pressable>
@@ -243,7 +244,7 @@ const st = StyleSheet.create({
   rankBadge: { position: 'absolute', left: 8, top: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(245,247,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   rankBadgeTxt: { color: T.bg, fontWeight: '800', fontSize: 13 },
   recoEv: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(9,13,24,0.55)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
-  recoEvTxt: { color: '#fff', fontSize: 11, fontWeight: '600' },
+  recoEvTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
   recoName: { color: T.fg, fontSize: 14.5, fontWeight: '700', flex: 1 },
   recoScore: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rline: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12 },
@@ -254,6 +255,7 @@ const st = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   headTxt: { color: T.fg, fontSize: 16.5, fontWeight: '700' },
   seg: { alignSelf: 'flex-start', flexDirection: 'row', backgroundColor: 'rgba(12,20,39,0.8)', borderRadius: 999, padding: 3, borderWidth: 1, borderColor: T.line },
-  segItem: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
+  segItem: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
   segTxt: { color: T.muted, fontSize: 13 },
 });
+

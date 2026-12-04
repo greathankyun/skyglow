@@ -96,7 +96,7 @@ export function GradePill({ score, grade, small }: { score: number; grade: strin
   const c = gradeColor(score);
   return (
     <View style={[ds.pill, { backgroundColor: c + '24', borderColor: c + '55' }, small && { paddingHorizontal: 7, paddingVertical: 1 }]}>
-      <Text style={[ds.pillTxt, { color: c }, small && { fontSize: 11 }]}>{grade}</Text>
+      <Text style={[ds.pillTxt, { color: c }, small && { fontSize: 12 }]}>{grade}</Text>
     </View>
   );
 }
@@ -227,7 +227,7 @@ export const ds = StyleSheet.create({
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
   pillTxt: { fontSize: 12, fontWeight: '700' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
   chipTxt: { color: T.fg, fontSize: 13.5 },
   meterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
   meterLbl: { color: T.muted, fontSize: 13 },
@@ -241,7 +241,7 @@ export const ds = StyleSheet.create({
   ridge1: { position: 'absolute', left: -40, right: '30%', bottom: -40, height: 90, backgroundColor: '#0B1020', borderTopRightRadius: 200, transform: [{ rotate: '-4deg' }] },
   ridge2: { position: 'absolute', left: '35%', right: -40, bottom: -50, height: 100, backgroundColor: '#0A0E1C', borderTopLeftRadius: 220, transform: [{ rotate: '5deg' }] },
   illu: { position: 'absolute', top: 10, right: 10, maxWidth: '70%', backgroundColor: 'rgba(9,13,24,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
-  illuTxt: { color: 'rgba(245,247,255,0.75)', fontSize: 10.5 },
+  illuTxt: { color: 'rgba(245,247,255,0.75)', fontSize: 12 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, paddingHorizontal: 18, overflow: 'hidden' },
   btnGhost: { borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
   btnTxt: { fontSize: 15, fontWeight: '700' },
