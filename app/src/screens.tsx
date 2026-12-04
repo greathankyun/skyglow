@@ -328,7 +328,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
       <Card style={{ gap: 8 }}>
         <SectionTitle icon="server-outline" title="資料來源" />
         <Text style={ds.body}>Open-Meteo（ECMWF IFS 0.25°、ECMWF 51 成員系集、CAMS 空氣品質）。景點每 6 小時更新，你所在位置由裝置即時計算。</Text>
-        {sp.data && <Text style={ds.small}>景點更新時間 {sp.data.generated_at.slice(0, 16).replace('T', ' ')} · 模型 {sp.data.model}</Text>}
+        {sp.data && <Text style={ds.small}>景點更新時間 {sp.data.generated_at.slice(0, 16).replace('T', ' ')} · 模型 {sp.data.model}{sp.data.model_version ? ` · 版本 ${sp.data.model_version}` : ''}</Text>}
         <Text style={ds.small}>標示「示意插圖」的景觀圖不是景點實景；圖片上疊的色調與色條才是當天的預測色調。地圖底圖 © OpenStreetMap 貢獻者。</Text>
         <Text style={ds.small}>景點實景照片（Wikimedia Commons，點擊查看原圖與授權）：</Text>
         {Object.entries(PHOTOS).map(([id, ph]) => (

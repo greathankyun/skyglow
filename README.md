@@ -1,61 +1,105 @@
 # 天際 Skyline
 
-預測哪裡、什麼時候能看到好看的日出、夕陽，之後延伸到遠眺、夜景與雲海。首發市場是台灣。
+預測台灣各景點什麼時候、哪裡能看到好看的日出、夕陽、雲海、星空與夜景。
 
-- 完整規劃書：[`docs/plan.html`](docs/plan.html)（線上版：https://claude.ai/artifact/4kxtecH3QpNBzWr4WWiQPx）
-- Phase 0 預測看板：https://claude.ai/artifact/PuJ8Tb2CDbZmr55Ybf5qd8
 - **網頁版 App（PWA）**：https://greathankyun.github.io/skyline/
 - **Android 安裝檔**：[Releases → android-latest](https://github.com/greathankyun/skyline/releases/tag/android-latest) 下載 `Skyline.apk`
+- 規劃書：[`docs/plan.html`](docs/plan.html)（線上版：https://claude.ai/artifact/4kxtecH3QpNBzWr4WWiQPx）。技術架構以本 README 為準：規劃書寫的 Flutter + FastAPI 沒有採用，實際做法是 Expo 加 GitHub Pages 靜態部署。
 
-## App（`app/`）
+## 架構
 
-Expo（React Native）專案，同一份程式碼產出 PWA 與 Android／iOS app。
+```
+GitHub Actions（每 6 小時）
+  phase0/predict.py ── Open-Meteo（ECMWF IFS 0.25°、ECMWF ENS 51 成員、CAMS 空品）
+        │                 └ 合併成少數幾批多座標請求，光路取樣點對齊 0.25° 網格
+        ├─ data.json ──────────→ GitHub Pages（PWA 與 Android App 讀取）
+        ├─ notify.py ──────────→ ntfy.sh 推播（分數大漲時）
+        └─ archive 分支：前一天的預測（命中率驗證）＋每次完整原始預測（raw/，含模型版本）
+App（Expo / React Native，同一份程式碼產出 PWA 與 Android）
+  「我的位置」在裝置上即時計算（app/src/lib/model.ts，規則與 predict.py 相同）
+```
 
-介面為 Atmospheric Dark 設計，手機用底部導覽、寬度 ≥ 900 用左側導覽與多欄排版。
+## App 功能（`app/`）
 
-- **首頁**：你所在位置的下一個日出／夕陽、雙卡、很美／火燒雲／被遮住機率、雲層與空氣條件、推薦景點、5 日走勢（`src/lib/model.ts` 在裝置上計算，與 `phase0/predict.py` 同一套規則）
-- **景點排行**：日期與類型篩選（日出、夕陽、雲海），讀 GitHub Pages 每 6 小時更新的 `data.json`
-- **地圖探索**：台灣示意地圖，標記顏色＝等級，點選看資訊卡
-- **觀測計畫**：收藏景點（存在裝置上）與達到門檻的時段
-- **我的**：門檻與事件偏好、說明、資料來源
-- **景點詳細頁**：預測色調主視覺、摘要原因、機率、條件、5 日趨勢、光路低雲剖面、收藏、Google 地圖導航
+Atmospheric Dark 設計。手機用底部導覽，寬度 ≥ 900 用左側導覽與多欄排版。
 
-尚未完成（介面上已標示）：推播通知、帳號同步、星空預測、雲海機率（目前只有成立／不成立判斷）。
+- **首頁**：我的位置的日出、夕陽卡、今日最高分、觀賞機率、氣象條件、推薦景點、景點即時畫面、其他景觀第一名（星空、夜景、雲海、流星雨）、7 日趨勢、景點排行、季節景觀、地圖
+- **景點排行**：7 天日期 × 類型（全部、日出、夕陽、雲海、星空、夜景、流星雨）× 地區；排序可選分數、很美機率、時間、離我最近；熱力表
+- **地圖探索**：網頁版用 Leaflet（CARTO 深色底圖、OpenStreetMap 資料），Android 用 WebView 顯示同一張地圖，離線時改用示意地圖；顯示太陽方位線
+- **觀測計畫**：收藏景點（只存在裝置上）、一週最佳時段
+- **我的**：門檻與偏好、ntfy 推播訂閱、命中率、資料來源與模型版本
+- **景點詳細頁**：分數與摘要、機率、即時畫面（有公開直播的景點）、開車時間（OSRM）、衛星雲圖與雷達（中央氣象署）、高山風險、拍攝建議、光線時間軸（黃金與藍調時刻、月相）、一晚行程（夜景、星空、銀河、流星雨）、光路低雲剖面、命中率、加入行事曆、分享、導航
+- **更新與資料狀態**：網頁有新版會自動載入；App 與網頁都會顯示「有新版本」；預測超過 9 小時沒更新，或有景點沿用上次預測時，頁首會提示
 
-程式結構：`src/theme.tsx` 設計系統、`src/data.tsx` 資料與收藏、`src/parts.tsx` 共用預測元件、`src/screens.tsx` 各頁、`App.tsx` 導覽。
+尚未完成（介面上標示「尚未啟用」）：觀測紀錄與使用者回報、歷史實況、帳號與收藏雲端同步、App 內推播（目前推播要用 ntfy App 訂閱）。
+
+### 預測內容
+
+| 項目 | 怎麼算 | 性質 |
+|---|---|---|
+| 日出／夕陽分數 0–100 | `100 × 光路 L × 畫布 C × 空氣 A × 本地遮蔽 B × 高度 H × 事件 E`，標題分數取決定性預報與系集中位數各半 | 景觀品質評分 |
+| 很美／火燒雲／被遮住機率 | 51 個系集成員中，分數 ≥60、≥80、<15 的比例 | 未經校正的系集比例 |
+| 雲海指數 0–100 | 腳下低雲越厚、上方越晴、山頂沒被雲包住越高（只用低雲量與山頂濕度） | 指數，不是機率 |
+| 星空分數 | 天色暗度 ×（1−雲量）× 月光扣分 × 光害（依地點類型粗估的 Bortle 等級） | 指數 |
+| 夜景通透度 | 100 − 低雲量 | 指數 |
+| 流星雨 | ZHR × 輻射點高度 × 星空條件；極大日依 IMO 年曆 | 估計 |
+| 命中率 | 前一天的預測 vs. 用 Open-Meteo 事後分析雲量回算的分數 | 模型與事後分析的一致率，不是真實天空 |
+
+模型版本寫在 `data.json` 的 `model_version`（`phase0/predict.py` 的 `MODEL_VERSION`）。改公式、取樣方式或資料來源時要一起更新。
+
+### 程式結構
+
+| 檔案 | 內容 |
+|---|---|
+| `App.tsx` | 導覽、頁首、版面 |
+| `src/theme.tsx` | 設計系統、顏色、圖片 |
+| `src/data.tsx` | 資料下載與快取、收藏、我的位置 |
+| `src/lib/model.ts` | 型別、裝置端預測（我的位置） |
+| `src/lib/astro.ts` | 太陽、月亮、銀河的天文計算 |
+| `src/home.tsx` | 首頁 |
+| `src/screens.tsx` | 排行、地圖、計畫、我的、詳細頁 |
+| `src/widgets.tsx`、`src/parts.tsx` | 共用元件 |
+| `src/extras.tsx` | 光線時間軸、分享、熱力表、一週最佳 |
+| `src/unique.tsx` | 夜景星空、景觀排行、流星雨、季節景觀、命中率、風險、開車、即時觀測、推播、即時畫面 |
+| `src/livecams.ts`、`src/livecam*.tsx` | 即時畫面清單與播放器 |
+| `src/update.tsx` | 新版本與資料過期提示 |
+| `src/realmap*`、`src/map.tsx` | 真實地圖與示意地圖 |
 
 ```bash
 cd app
 npm install
 npx expo start          # 手機裝 Expo Go 掃 QR code 即可預覽
+npx tsc --noEmit        # 型別檢查
 npx expo export --platform web && node scripts/pwa.mjs   # 產生 PWA 到 app/dist
 ```
 
-### 自動化（`.github/workflows/`）
+## 預測程式（`phase0/`）
 
-- `pages.yml`：推到 main 或每 6 小時，建置 PWA、跑 `phase0/predict.py` 產生 `data.json`，部署到 GitHub Pages
-- `android.yml`：app 程式有變動時打包 Android APK，發布到 `android-latest` release
-
-iOS 版需要 Apple 開發者帳號（每年 US$99）才能上架；在那之前 iPhone 請用 Safari 開網頁版，按「分享 → 加入主畫面」。
-
-## Phase 0 原型（`phase0/`）
-
-用規則模型預測 10 個景點未來 5 天的日出夕陽好看程度。
-
-- `spots.json`：景點清單（座標、海拔、看日出或夕陽）
-- `predict.py`：從 Open-Meteo 抓 ECMWF IFS 0.25° 預報、ECMWF 系集（51 個成員）與 CAMS 空品資料，沿太陽方位 25–300 km 取樣低雲，算出分數、很美機率、色調與原因
-- `dashboard/index.html`：預測看板頁面，會讀取同資料夾的 `data.json`
+- `spots.json`：43 個景點（座標、海拔、日出或夕陽、適合的景觀類型 `views`、光害估計 `bortle`）
+- `predict.py`：產生 `data.json`。只用 Python 標準函式庫。
+- `notify.py`：比較前後兩次預測，分數大漲時發 ntfy 推播
+- `tests/`：離線測試，用假的 Open-Meteo 回應，不需要網路
 
 ```bash
-python3 phase0/predict.py phase0/dashboard   # 產生 phase0/dashboard/data.json
+python3 -m unittest discover -s phase0/tests          # 測試
+python3 phase0/predict.py out_dir [archive_dir]        # 產生 out_dir/data.json；給 archive_dir 時順便存檔與驗證
 ```
 
-只用到 Python 標準函式庫，不需要安裝套件。每次執行也會把預測附加到 `phase0/history.jsonl`，之後拿來和實際回報對照。
+`dashboard/` 是 Phase 0 的舊看板，已停止更新。
 
-### 評分公式（起始版）
+## 自動化（`.github/workflows/`）
 
-```
-Score = 100 × 光路 L × 畫布 C × 空氣 A × 本地遮蔽 B × 高度 H × 事件 E
-```
+- `ci.yml`：每個 PR 跑預測模型測試、TypeScript 型別檢查、網頁版建置
+- `pages.yml`：推到 main 或每 6 小時，建置 PWA、測試並執行 `predict.py`、發推播、存檔到 `archive` 分支、部署到 GitHub Pages
+- `android.yml`：app 程式有變動時打包 Android APK，發布到 `android-latest` release
 
-細節見規劃書第 4 節。係數是起始假設，要用回報資料校正。
+## 資料來源與授權
+
+- 天氣：[Open-Meteo](https://open-meteo.com/)（ECMWF、CAMS）。免費 API 只限非商業使用，商業化前要改用付費方案或自架。
+- 地圖：OpenStreetMap 貢獻者、CARTO
+- 衛星雲圖與雷達：中央氣象署
+- 路線：OSRM 公開服務
+- 景點照片：Wikimedia Commons（作者與授權見 `app/src/photos.ts`）
+- 即時畫面：各來源單位在 YouTube 的公開直播（見 `app/src/livecams.ts`）
+
+iOS 版需要 Apple 開發者帳號（每年 US$99）才能上架；在那之前 iPhone 請用 Safari 開網頁版，按「分享 → 加入主畫面」。

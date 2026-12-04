@@ -38,6 +38,8 @@ jobs:
           npm ci
           npx expo export --platform web
           node scripts/pwa.mjs
+      - name: Test forecast model (offline)
+        run: python3 -m unittest discover -s phase0/tests
       - name: Check out forecast archive
         uses: actions/checkout@v4
         with:

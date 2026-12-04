@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""天際 Skyline Phase 0：10 個景點的日出 / 夕陽好看程度預測。
+"""天際 Skyline：各景點日出、夕陽、雲海、夜間雲量預測。
 
 資料：Open-Meteo（ECMWF IFS 0.25° 決定性預報 + ECMWF 系集 + CAMS 空品）
 輸出：data.json（給看板頁面）與 history.jsonl（每次預測存檔，之後對照回報做驗證）
 用法：python3 predict.py [輸出資料夾]
 """
-import json, math, sys, time, urllib.request, urllib.parse, datetime as dt
+import gzip, json, math, sys, time, urllib.request, urllib.parse, datetime as dt
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -18,6 +18,10 @@ MODEL = "ecmwf_ifs025"
 PATH_KM = (25, 50, 100, 150, 200, 300)
 PATH_W = (.05, .15, .25, .25, .2, .1)
 R_EARTH = 6371.0
+# 模型版本：評分公式、取樣方式或資料來源改變時要更新，歷史預測才能分版本比較
+MODEL_VERSION = "2026.12-r2"
+MODEL_NOTE = "ECMWF IFS 0.25° + ECMWF ENS（Open-Meteo）；光路點對齊 0.25° 網格；雲海指數 v1"
+GRID = 0.25
 
 
 def get(url, params, tries=6):
@@ -31,6 +35,44 @@ def get(url, params, tries=6):
                 raise
             limited = getattr(e, "code", None) == 429
             time.sleep((15 if limited else 2) * 2 ** i)
+
+
+def snap(lat, lon):
+    """光路取樣點對齊 ECMWF 0.25° 網格：同一格只查一次，鄰近景點可以共用。"""
+    return (round(round(lat / GRID) * GRID, 2), round(round(lon / GRID) * GRID, 2))
+
+
+class Batch:
+    """把很多座標合併成少數幾次 Open-Meteo 請求（一次最多 CHUNK 個座標），並控制請求速度避免 429。"""
+    CHUNK = 50
+
+    def __init__(self, url, params, weight=1.0):
+        self.url, self.params, self.weight = url, params, weight
+        self.pts, self.res = {}, {}
+
+    def add(self, lat, lon, elev="nan"):
+        key = (round(lat, 4), round(lon, 4), str(elev))
+        self.pts[key] = True
+        return key
+
+    def fetch(self):
+        todo = [k for k in self.pts if k not in self.res]
+        for i in range(0, len(todo), self.CHUNK):
+            part = todo[i:i + self.CHUNK]
+            q = dict(self.params, latitude=",".join(str(k[0]) for k in part), longitude=",".join(str(k[1]) for k in part))
+            if any(k[2] != "None" for k in part):
+                q["elevation"] = ",".join(k[2] for k in part)
+            try:
+                r = get(self.url, q)
+                r = r if isinstance(r, list) else [r]
+                for k, v in zip(part, r):
+                    self.res[k] = v
+            except Exception as e:  # 這一批失敗：用到它的景點會沿用上次預測
+                print(f"batch failed ({self.url.split('/')[2]}, {len(part)} pts): {e}", file=sys.stderr)
+            time.sleep(0.12 * len(part) * self.weight)
+
+    def __getitem__(self, key):
+        return self.res[key]
 
 
 def offset(lat, lon, az_deg, d_km):
@@ -195,12 +237,11 @@ def inputs(loc, pathd, aq, t, ev, mountain):
                 rain_cleared=rain_cleared, fog=fog)
 
 
-def night_and_risk(sp):
-    """夜間逐時雲量（夜景、星空）與高山風險（低溫、陣風、降雪、能見度），同一個 Open-Meteo 決定性預報。"""
-    d = get("https://api.open-meteo.com/v1/forecast", {
-        "latitude": sp["lat"], "longitude": sp["lon"], "elevation": sp["elev"], "models": MODEL, "timezone": TZ,
-        "forecast_days": DAYS + 1,
-        "hourly": "cloud_cover,cloud_cover_low,visibility,temperature_2m,wind_gusts_10m,snowfall"})["hourly"]
+NIGHT_HOURLY = "cloud_cover,cloud_cover_low,visibility,temperature_2m,wind_gusts_10m,snowfall"
+
+
+def night_and_risk(d):
+    """夜間逐時雲量（夜景、星空）與高山風險（低溫、陣風、降雪、能見度）；d 是景點的逐時決定性預報。"""
     idx = {t: i for i, t in enumerate(d["time"])}
     r = lambda v, n=0: None if v is None else round(v, n) if n else round(v)
     nights, risk = [], []
@@ -237,7 +278,8 @@ def archive_and_verify(out_spots, spots, today):
     pred_dir.mkdir(parents=True, exist_ok=True)
     tomorrow = (today + dt.timedelta(days=1)).isoformat()
     run_at = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="minutes")
-    snap = {f"{sp['id']}|{f['event']}": {"score": f["score"], "time": f["time"], "azimuth": f["azimuth"], "run": run_at}
+    snap = {f"{sp['id']}|{f['event']}": {"score": f["score"], "time": f["time"], "azimuth": f["azimuth"], "run": run_at,
+                                         "model_version": MODEL_VERSION}
             for sp in out_spots if not sp.get("stale") for f in sp["forecasts"] if f["date"] == tomorrow}
     if snap:  # 同一天多次執行時，保留當天最後一次（仍是前一天做的預測）
         (pred_dir / f"{tomorrow}.json").write_text(json.dumps(snap, ensure_ascii=False, indent=0), encoding="utf-8")
@@ -277,7 +319,7 @@ def observed_score(sp, ev, day, hhmm, az, age):
     """用 Open-Meteo 事後的逐時資料（past_days）回算當時的分數，不含系集，代表「實際條件」的分數。"""
     t = f"{day}T{hhmm}"
     mountain = sp["elev"] >= 1500
-    pts = [(sp["lat"], sp["lon"])] + [offset(sp["lat"], sp["lon"], az, k) for k in PATH_KM]
+    pts = [(sp["lat"], sp["lon"])] + [snap(*offset(sp["lat"], sp["lon"], az, k)) for k in PATH_KM]
     past = min(92, age + 1)
     det = get("https://api.open-meteo.com/v1/forecast", {
         "latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
@@ -310,36 +352,55 @@ def run():
             break
         except Exception:
             pass
+    # ---- 1) 每個景點本身：夜間／風險逐時資料與日出日落時刻（同一批請求） ----
+    night = Batch("https://api.open-meteo.com/v1/forecast", {
+        "models": MODEL, "timezone": TZ, "forecast_days": DAYS + 1, "hourly": NIGHT_HOURLY, "daily": "sunrise,sunset"})
+    nkey = {sp["id"]: night.add(sp["lat"], sp["lon"], sp["elev"]) for sp in spots}
+    night.fetch()
+    # ---- 2) 依日出／日落方位排出光路取樣點，合併成少數幾批請求 ----
+    det = Batch("https://api.open-meteo.com/v1/forecast", {
+        "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
+        "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,"
+                  "temperature_2m,dew_point_2m,precipitation,wind_speed_10m,visibility"})
+    ens = Batch("https://ensemble-api.open-meteo.com/v1/ensemble", {
+        "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
+        "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high"}, weight=3)
+    aqb = Batch("https://air-quality-api.open-meteo.com/v1/air-quality", {
+        "timezone": TZ, "forecast_days": DAYS, "hourly": "aerosol_optical_depth,pm2_5"})
+    plan = {}
+    for sp in spots:
+        try:
+            daily = night[nkey[sp["id"]]]["daily"]
+        except KeyError:
+            continue
+        for ev in sp["events"]:
+            t0_utc = dt.datetime.fromisoformat(daily[ev][0]) - dt.timedelta(hours=8)
+            az = solar_azimuth(sp["lat"], sp["lon"], t0_utc)
+            path = [snap(*offset(sp["lat"], sp["lon"], az, d)) for d in PATH_KM]
+            plan[(sp["id"], ev)] = {
+                "az": az,
+                "det": [det.add(sp["lat"], sp["lon"], sp["elev"])] + [det.add(*p) for p in path],
+                "ens": [ens.add(sp["lat"], sp["lon"], None)] + [ens.add(*p, None) for p in path],
+                "aq": aqb.add(sp["lat"], sp["lon"], None)}
+    for b in (det, ens, aqb):
+        b.fetch()
+    print(f"requests: night {len(night.pts)} pts, det {len(det.pts)}, ens {len(ens.pts)}, aq {len(aqb.pts)}", file=sys.stderr)
+    # ---- 3) 逐景點計算 ----
     for sp in spots:
         try:
             mountain = sp["elev"] >= 1500
             sea_spot = mountain or "cloudsea" in sp.get("views", [])
-            # 1) 先抓景點本身的日出日落時刻
-            base = get("https://api.open-meteo.com/v1/forecast", {
-                "latitude": sp["lat"], "longitude": sp["lon"], "daily": "sunrise,sunset",
-                "timezone": TZ, "forecast_days": DAYS})
-            daily = base["daily"]
+            nd = night[nkey[sp["id"]]]
+            daily = nd["daily"]
             fcs = []
             for ev in sp["events"]:
-                t0 = daily[ev][0]
-                t0_utc = dt.datetime.fromisoformat(t0) - dt.timedelta(hours=8)
-                az = solar_azimuth(sp["lat"], sp["lon"], t0_utc)
-                pts = [(sp["lat"], sp["lon"])] + [offset(sp["lat"], sp["lon"], az, d) for d in PATH_KM]
-                lats = ",".join(str(p[0]) for p in pts)
-                lons = ",".join(str(p[1]) for p in pts)
-                det = get("https://api.open-meteo.com/v1/forecast", {
-                    "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
-                    "elevation": ",".join([str(sp["elev"])] + ["nan"] * len(PATH_KM)),
-                    "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,"
-                              "temperature_2m,dew_point_2m,precipitation,wind_speed_10m,visibility"})
-                ens = get("https://ensemble-api.open-meteo.com/v1/ensemble", {
-                    "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
-                    "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high"})
-                aq = get("https://air-quality-api.open-meteo.com/v1/air-quality", {
-                    "latitude": sp["lat"], "longitude": sp["lon"], "timezone": TZ, "forecast_days": DAYS,
-                    "hourly": "aerosol_optical_depth,pm2_5"})
-                loc, pathd = det[0]["hourly"], [d["hourly"] for d in det[1:]]
-                eloc, epath = ens[0]["hourly"], [e["hourly"] for e in ens[1:]]
+                pl = plan[(sp["id"], ev)]
+                az = pl["az"]
+                dets = [det[k] for k in pl["det"]]
+                enss = [ens[k] for k in pl["ens"]]
+                aq = aqb[pl["aq"]]
+                loc, pathd = dets[0]["hourly"], [d["hourly"] for d in dets[1:]]
+                eloc, epath = enss[0]["hourly"], [e["hourly"] for e in enss[1:]]
                 members = sorted({k.split("_member")[1] for k in eloc if "_member" in k})
                 for di in range(DAYS):
                     t = daily[ev][di]
@@ -396,7 +457,7 @@ def run():
                         "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
                         "sea_of_clouds": sea, "sea_score": seai, "fog": fog, "reasons": reasons(info)})
             fcs.sort(key=lambda f: (f["date"], f["event"] != "sunrise"))
-            nights, risk = night_and_risk(sp)
+            nights, risk = night_and_risk(nd["hourly"])
             out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")}
                              | {k: sp[k] for k in ("views", "bortle") if k in sp}
                              | {"forecasts": fcs, "nights": nights, "risk": risk})
@@ -409,9 +470,8 @@ def run():
                            risk=[r for r in old.get("risk", []) if r["date"] >= today.isoformat()], stale=True)
                 out_spots.append(old)
                 print(f"  kept previous forecast for {sp['id']}", file=sys.stderr)
-        time.sleep(1.5)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
-    data = {"generated_at": now.isoformat(timespec="minutes"), "model": "ECMWF IFS 0.25° + ECMWF ENS（Open-Meteo）",
+    data = {"generated_at": now.isoformat(timespec="minutes"), "model": MODEL_NOTE, "model_version": MODEL_VERSION,
             "spots": out_spots}
     if ARCHIVE:
         try:
@@ -420,6 +480,12 @@ def run():
             print("verification skipped:", e)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    if ARCHIVE:  # 每次執行的完整原始預測（含模型版本）壓縮存檔，之後可以重算或校正
+        raw = ARCHIVE / "raw" / now.strftime("%Y-%m")
+        raw.mkdir(parents=True, exist_ok=True)
+        body = json.dumps({k: v for k, v in data.items() if k != "verification"}, ensure_ascii=False).encode("utf-8")
+        (raw / f"{now.strftime('%Y-%m-%dT%H%M')}.json.gz").write_bytes(gzip.compress(body, mtime=0))
+        return data
     with open(HERE / "history.jsonl", "a", encoding="utf-8") as f:
         for sp in out_spots:
             for fc in sp["forecasts"]:

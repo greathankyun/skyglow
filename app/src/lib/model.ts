@@ -44,6 +44,8 @@ export type Spot = {
   events: EventKind[];
   /** 適合的景觀類型：sunrise、sunset、cloudsea、stars、nightview */
   views?: string[];
+  /** 這次更新沒抓到，沿用上一次的預測 */
+  stale?: boolean;
   /** 光害等級估計（Bortle 1–9，依地點類型粗估） */
   bortle?: number;
   forecasts: Forecast[];
@@ -58,7 +60,7 @@ export type Verification = {
   window_days: number; since: string | null; overall: VerifyStats; spots: Record<string, VerifyStats>;
   recent: { date: string; spot: string; event: EventKind; pred: number; obs: number }[];
 };
-export type SpotsData = { generated_at: string; model: string; spots: Spot[]; verification?: Verification };
+export type SpotsData = { generated_at: string; model: string; model_version?: string; spots: Spot[]; verification?: Verification };
 
 const TZ = 'Asia/Taipei';
 const DAYS = 7;
