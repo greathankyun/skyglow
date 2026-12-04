@@ -1,10 +1,10 @@
 // 景點即時畫面：只收公開、可用 YouTube 官方播放器嵌入的直播。
 // 嵌入與否由影片擁有者在 YouTube 設定；若擁有者關閉嵌入或直播重開換了網址，畫面會顯示無法播放，
 // 所以每支都附上原始頁面連結作為備援。
-export type Cam = { title: string; by: string; embed: string; page: string };
+export type Cam = { title: string; by: string; embed: string; page: string; place?: string };
 
 const XIANGSHAN: Cam = {
-  title: '象山看台北 4K 即時影像', by: '台北市政府觀光傳播局',
+  place: '象山', title: '象山看台北 4K 即時影像', by: '台北市政府觀光傳播局',
   embed: 'https://www.youtube.com/embed/FgZq9gHBDEY', page: 'https://www.travel.taipei/zh-tw/livestream/spot/xiangshan',
 };
 

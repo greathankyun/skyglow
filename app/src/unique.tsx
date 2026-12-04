@@ -552,7 +552,8 @@ export function TonightCard({ onOpen }: { onOpen: (x: Spot, date: string) => voi
       <CardHead icon="moon" title="其他景觀第一名" extra="星空 · 夜景 · 雲海 · 流星雨" color={T.accent} />
       <View style={st.tonight}>
         {items.map((it) => {
-          const r = viewRows(spots, it.mode, it.date)[0];
+          const top = viewRows(spots, it.mode, it.date)[0];
+          const r = top && top.v > 0 ? top : null;
           const m = MODE[it.mode];
           return (
             <Pressable key={it.mode} disabled={!r} onPress={() => r && onOpen(r.x, it.mode === 'meteor' ? sh!.date : it.date)} accessibilityRole="button" style={st.tile}>
@@ -563,7 +564,7 @@ export function TonightCard({ onOpen }: { onOpen: (x: Spot, date: string) => voi
               {r ? <>
                 <Text style={{ color: T.fg, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>{r.x.name}</Text>
                 <Text style={[ds.small, { color: m.color }]} numberOfLines={1}>{m.unit} {r.v}</Text>
-              </> : <Text style={[ds.small, { color: T.dim }]}>{it.mode === 'meteor' ? `${sh?.date.slice(5).replace('-', '/')} 極大，進入預報後排名` : '預測更新後出現'}</Text>}
+              </> : <Text style={[ds.small, { color: T.dim }]}>{it.mode === 'meteor' ? `${sh?.date.slice(5).replace('-', '/')} 極大，進入預報後排名` : top ? '這段時間各地條件都不好' : '預測更新後出現'}</Text>}
             </Pressable>
           );
         })}
@@ -573,6 +574,43 @@ export function TonightCard({ onOpen }: { onOpen: (x: Spot, date: string) => voi
 }
 
 /* ---------------- 即時畫面 ---------------- */
+/** 首頁的即時畫面入口：所有景點的公開直播集中在一起 */
+export function LiveHubCard({ onOpen }: { onOpen: (x: Spot) => void }) {
+  const { spots } = useApp();
+  const list = useMemo(() => {
+    const seen = new Set<string>();
+    return Object.entries(LIVECAMS).flatMap(([id, cams]) => {
+      const x = spots.find((k) => k.id === id);
+      return cams.filter((c) => !seen.has(c.embed) && seen.add(c.embed)).map((c) => ({ x, id, c }));
+    });
+  }, [spots]);
+  const [i, setI] = useState(0);
+  const [on, setOn] = useState(false);
+  const cur = list[Math.min(i, list.length - 1)];
+  if (!cur) return null;
+  const label = (k: (typeof list)[number]) => `${k.c.place ?? k.x?.name ?? k.c.title}${k.c.title.includes('播放清單') ? '（清單）' : ''}`;
+  return (
+    <Card>
+      <CardHead icon="videocam" title="景點即時畫面" extra={`${list.length} 支公開直播`} color={T.danger} />
+      <ChipRow>{list.map((k, j) => <Chip key={k.c.embed} label={label(k)} active={j === i} onPress={() => { setI(j); }} accent={T.danger} />)}</ChipRow>
+      <View style={{ marginTop: 10 }}>
+        {on ? <CamPlayer key={cur.c.embed} cam={cur.c} /> : (
+          <Pressable onPress={() => setOn(true)} accessibilityRole="button" accessibilityLabel={`播放 ${cur.c.title}`} style={st.camCover}>
+            <Icon name="play-circle" size={52} color="#fff" />
+            <Text style={{ color: '#fff', fontWeight: '700', marginTop: 6 }}>播放即時畫面</Text>
+            <Text style={[ds.small, { color: 'rgba(255,255,255,0.7)' }]}>按下才載入，避免耗用行動數據</Text>
+          </Pressable>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+        <Text style={[ds.small, { flex: 1, minWidth: 160 }]}>{cur.c.title} · 來源：{cur.c.by}</Text>
+        {cur.x && <Pressable onPress={() => onOpen(cur.x!)} accessibilityRole="link"><Text style={[ds.small, { color: T.quality }]}>看這裡的預測 ›</Text></Pressable>}
+        <Pressable onPress={() => Linking.openURL(cur.c.page)} accessibilityRole="link"><Text style={[ds.small, { color: T.accent }]}>原始頁面 ›</Text></Pressable>
+      </View>
+    </Card>
+  );
+}
+
 export function LiveCamCard({ x }: { x: Spot }) {
   const cams = LIVECAMS[x.id];
   const [i, setI] = useState(0);
