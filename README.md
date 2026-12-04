@@ -3,6 +3,7 @@
 預測台灣各景點什麼時候、哪裡能看到好看的日出、夕陽、雲海、星空與夜景。
 
 - **網頁版 App（PWA）**：https://greathankyun.github.io/skyline/
+- **iOS**：準備上架 App Store（打包流程見 `.github/workflows/ios.yml`）
 - **Android 安裝檔**：[Releases → android-latest](https://github.com/greathankyun/skyline/releases/tag/android-latest) 下載 `Skyline.apk`
 - 規劃書：[`docs/plan.html`](docs/plan.html)（線上版：https://claude.ai/artifact/4kxtecH3QpNBzWr4WWiQPx）。技術架構以本 README 為準：規劃書寫的 Flutter + FastAPI 沒有採用，實際做法是 Expo 加 GitHub Pages 靜態部署。
 
@@ -92,6 +93,7 @@ python3 phase0/predict.py out_dir [archive_dir]        # 產生 out_dir/data.jso
 - `ci.yml`：每個 PR 跑預測模型測試、TypeScript 型別檢查、網頁版建置
 - `pages.yml`：推到 main 或每 6 小時，建置 PWA、測試並執行 `predict.py`、發推播、存檔到 `archive` 分支、部署到 GitHub Pages
 - `android.yml`：app 程式有變動時打包 Android APK，發布到 `android-latest` release
+- `ios.yml`：app 程式有變動時打包 iOS 版；設定好 App Store Connect API 金鑰（`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID`）後，用雲端簽章自動上傳到 TestFlight
 
 ## 資料來源與授權
 
@@ -102,4 +104,6 @@ python3 phase0/predict.py out_dir [archive_dir]        # 產生 out_dir/data.jso
 - 景點照片：Wikimedia Commons（作者與授權見 `app/src/photos.ts`）
 - 即時畫面：各來源單位在 YouTube 的公開直播（見 `app/src/livecams.ts`）
 
-iOS 版需要 Apple 開發者帳號（每年 US$99）才能上架；在那之前 iPhone 請用 Safari 開網頁版，按「分享 → 加入主畫面」。
+隱私權政策：https://greathankyun.github.io/skyline/privacy.html ・支援頁：https://greathankyun.github.io/skyline/support.html（原始檔在 `app/public/`）。
+
+App Store 上架前，iPhone 可以用 Safari 開網頁版，按「分享 → 加入主畫面」。
