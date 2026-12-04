@@ -1,0 +1,74 @@
+{
+"tamsui|sunset": {
+"score": 13,
+"time": "17:04",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"gaomei|sunset": {
+"score": 24,
+"time": "17:09",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"beimen|sunset": {
+"score": 38,
+"time": "17:13",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"sizihwan|sunset": {
+"score": 43,
+"time": "17:13",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"xiyu|sunrise": {
+"score": 12,
+"time": "06:29",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+},
+"xiyu|sunset": {
+"score": 28,
+"time": "17:15",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"bitou|sunrise": {
+"score": 16,
+"time": "06:23",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+},
+"qixingtan|sunrise": {
+"score": 15,
+"time": "06:22",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+},
+"sanxiantai|sunrise": {
+"score": 28,
+"time": "06:21",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+},
+"hehuan|sunrise": {
+"score": 16,
+"time": "06:23",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+},
+"hehuan|sunset": {
+"score": 64,
+"time": "17:06",
+"azimuth": 246,
+"run": "2026-12-04T16:58+08:00"
+},
+"alishan|sunrise": {
+"score": 42,
+"time": "06:24",
+"azimuth": 114,
+"run": "2026-12-04T16:58+08:00"
+}
+}
