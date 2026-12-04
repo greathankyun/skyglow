@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Image } from 'react-native';
 import Svg, { Rect, Text as SvgText, Line } from 'react-native-svg';
 import type { Forecast, Spot } from './lib/model';
+import { ConfidencePill } from './confidence';
 import { T, ds, Card, GradePill, Icon, Meter, SkyStrip, Score, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, spotImage, type IconName } from './theme';
 
 export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif' : undefined;
@@ -33,7 +34,7 @@ export function EventCard({ f, today, onPress, past }: { f?: Forecast; today: st
 }
 
 /** 機率三格：很美、火燒雲、被遮住（ECMWF 51 成員系集） */
-export function ProbTiles({ f, mountain }: { f: Forecast; mountain?: boolean }) {
+export function ProbTiles({ f, mountain, today }: { f: Forecast; mountain?: boolean; today?: string }) {
   const items: { icon: IconName; label: string; v: number | null; color: string }[] = [
     { icon: 'sparkles-outline', label: '很美機率', v: f.p_good, color: T.quality },
     { icon: 'flame-outline', label: '火燒雲機率', v: f.p_fire, color: T.sunset },
@@ -41,6 +42,7 @@ export function ProbTiles({ f, mountain }: { f: Forecast; mountain?: boolean }) 
   ];
   return (
     <View style={{ gap: 10 }}>
+      {today && <ConfidencePill f={f} today={today} withWhy />}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {items.map((it) => (
           <View key={it.label} style={st.tile}>
@@ -60,8 +62,7 @@ export function ProbTiles({ f, mountain }: { f: Forecast; mountain?: boolean }) 
         </View>
       )}
       <Text style={[ds.small, { color: T.dim }]}>
-        {f.members ? `由 ECMWF ${f.members} 個系集成員計算` : '系集資料暫缺，機率無法計算'}
-        {f.range[0] != null && f.range[1] != null ? `，分數可能範圍 ${f.range[0]}–${f.range[1]}` : ''}
+        {f.members ? `機率＝ECMWF ${f.members} 組系集預報中達標的比例（很美 ≥60、火燒雲 ≥80、被遮住 <15 分），還沒有用實際觀測校正` : '系集資料暫缺，機率無法計算'}
       </Text>
     </View>
   );
@@ -147,8 +148,8 @@ export function TrendChart({ fs, today, selected, onSelect }: { fs: Forecast[]; 
               <Rect x={cx - bw / 2} y={y(f.score)} width={bw} height={Math.max(2, y(0) - y(f.score))} rx={6}
                 fill={gradeColor(f.score)} opacity={sel || !selected ? 1 : 0.45} onPress={onSelect ? () => onSelect(f.date) : undefined} />
               <SvgText x={cx} y={y(f.score) - 6} fill={T.fg} fontSize={12} fontWeight="700" textAnchor="middle">{f.score}</SvgText>
-              <SvgText x={cx} y={H - 18} fill={sel ? T.fg : T.muted} fontSize={11} textAnchor="middle">{f.date === today ? '今日' : weekday(f.date)}</SvgText>
-              <SvgText x={cx} y={H - 4} fill={T.dim} fontSize={10} textAnchor="middle">{f.date.slice(5).replace('-', '/')}</SvgText>
+              <SvgText x={cx} y={H - 18} fill={sel ? T.fg : T.muted} fontSize={12} textAnchor="middle">{f.date === today ? '今日' : weekday(f.date)}</SvgText>
+              <SvgText x={cx} y={H - 4} fill={T.dim} fontSize={12} textAnchor="middle">{f.date.slice(5).replace('-', '/')}</SvgText>
             </React.Fragment>
           );
         })}
@@ -169,7 +170,7 @@ export function PathProfile({ f }: { f: Forecast }) {
         ))}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[25, 50, 100, 150, 200, 300].map((d) => <Text key={d} style={{ flex: 1, color: T.muted, fontSize: 11, textAlign: 'center' }}>{d}km</Text>)}
+        {[25, 50, 100, 150, 200, 300].map((d) => <Text key={d} style={{ flex: 1, color: T.muted, fontSize: 12, textAlign: 'center' }}>{d}km</Text>)}
       </View>
       <Text style={[ds.small, { color: T.dim }]}>方位 {f.azimuth}° 方向的低雲量，越低光線越容易照進來</Text>
     </View>

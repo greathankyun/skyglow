@@ -136,7 +136,7 @@ export function DeltaTag({ x, f }: { x: Spot; f: Forecast }) {
   if (!d || d.diff === 0) return null;
   const up = d.diff > 0;
   return (
-    <Text style={{ color: up ? T.quality : T.danger, fontSize: 11.5, fontWeight: '700' }} accessibilityLabel={`比上一版預測${up ? '上升' : '下降'} ${Math.abs(d.diff)} 分`}>
+    <Text style={{ color: up ? T.quality : T.danger, fontSize: 12, fontWeight: '700' }} accessibilityLabel={`比上一版預測${up ? '上升' : '下降'} ${Math.abs(d.diff)} 分`}>
       {up ? '▲' : '▼'} {Math.abs(d.diff)}
     </Text>
   );
@@ -215,7 +215,7 @@ const st = StyleSheet.create({
   wbScore: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   hmRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hmName: { width: 92 },
-  hmHead: { flex: 1, color: T.muted, fontSize: 11.5, textAlign: 'center' },
-  hmCell: { flex: 1, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  hmHead: { flex: 1, color: T.muted, fontSize: 12, textAlign: 'center' },
+  hmCell: { flex: 1, height: 40, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   hmTxt: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });
