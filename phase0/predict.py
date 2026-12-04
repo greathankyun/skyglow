@@ -10,6 +10,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
+# 第二個參數：預測存檔資料夾（GitHub Actions 用 archive 分支），用來事後驗證命中率
+ARCHIVE = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 DAYS = 7
 TZ = "Asia/Taipei"
 MODEL = "ecmwf_ifs025"
@@ -153,6 +155,137 @@ def reasons(d):
     return r
 
 
+def inputs(loc, pathd, aq, t, ev, mountain):
+    """把 Open-Meteo 逐時資料整理成評分需要的輸入（預測與事後驗證共用同一套）。"""
+    g = lambda name: at(loc[name], loc["time"], t)
+    low, mid, hi = g("cloud_cover_low"), g("cloud_cover_mid"), g("cloud_cover_high")
+    if low is None or mid is None or hi is None:
+        return None
+    profile = [at(p["cloud_cover_low"], p["time"], t) or 0 for p in pathd]
+    path_low = sum(w * v for w, v in zip(PATH_W, profile))
+    rh = g("relative_humidity_2m") or 70
+    tdd = (g("temperature_2m") or 20) - (g("dew_point_2m") or 15)
+    wind = g("wind_speed_10m") or 10
+    vis = g("visibility")
+    aod = at(aq["hourly"]["aerosol_optical_depth"], aq["hourly"]["time"], t)
+    pm = at(aq["hourly"]["pm2_5"], aq["hourly"]["time"], t)
+    aod = aod if aod is not None else 0.2
+    # 雨後清空：事件前 1–3 小時有雨、前 1 小時已停
+    ti = loc["time"].index(dt.datetime.fromisoformat(t).replace(minute=0).strftime("%Y-%m-%dT%H:%M"))
+    pr = loc["precipitation"]
+    rain_before = sum((pr[j] or 0) for j in range(max(0, ti - 3), max(0, ti - 1)))
+    rain_now = (pr[ti] or 0) + (pr[ti - 1] or 0 if ti > 0 else 0)
+    rain_cleared = rain_before >= 0.5 and rain_now < 0.1
+    fog = (ev == "sunrise" and not mountain and tdd < 1.5 and wind < 7)
+    if mountain and rh >= 98:
+        fog = True  # 山頂被雲包住
+    return dict(low=low, mid=mid, hi=hi, profile=profile, path_low=path_low, rh=rh, vis=vis, aod=aod, pm=pm,
+                rain_cleared=rain_cleared, fog=fog)
+
+
+def night_and_risk(sp):
+    """夜間逐時雲量（夜景、星空）與高山風險（低溫、陣風、降雪、能見度），同一個 Open-Meteo 決定性預報。"""
+    d = get("https://api.open-meteo.com/v1/forecast", {
+        "latitude": sp["lat"], "longitude": sp["lon"], "elevation": sp["elev"], "models": MODEL, "timezone": TZ,
+        "forecast_days": DAYS + 1,
+        "hourly": "cloud_cover,cloud_cover_low,visibility,temperature_2m,wind_gusts_10m,snowfall"})["hourly"]
+    idx = {t: i for i, t in enumerate(d["time"])}
+    r = lambda v, n=0: None if v is None else round(v, n) if n else round(v)
+    nights, risk = [], []
+    dates = sorted({t[:10] for t in d["time"]})[:DAYS]
+    for day in dates:
+        nxt = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
+        hours = []
+        for t in [f"{day}T{h:02d}:00" for h in range(18, 24)] + [f"{nxt}T{h:02d}:00" for h in range(0, 6)]:
+            i = idx.get(t)
+            if i is None or d["cloud_cover"][i] is None:
+                continue
+            vis = d["visibility"][i]
+            hours.append([t[11:13], r(d["cloud_cover"][i]), r(d["cloud_cover_low"][i]),
+                          None if vis is None else round(vis / 1000, 1), r(d["temperature_2m"][i]), r(d["wind_gusts_10m"][i])])
+        if hours:
+            nights.append({"date": day, "hours": hours})
+        day_i = [idx[t] for t in (f"{day}T{h:02d}:00" for h in range(4, 21)) if t in idx]
+        vals = lambda k: [d[k][i] for i in day_i if d[k][i] is not None]
+        if day_i and vals("temperature_2m"):
+            vs = vals("visibility")
+            risk.append({"date": day, "tmin": r(min(vals("temperature_2m"))), "gust": r(max(vals("wind_gusts_10m") or [0])),
+                         "snow": round(sum(vals("snowfall")), 1), "vis_min": None if not vs else round(min(vs) / 1000, 1)})
+    return nights, risk
+
+
+def hit(pred, obs):
+    """命中：分數差在 15 分內，或落在同一個等級。"""
+    return abs(pred - obs) <= 15 or grade(pred) == grade(obs)
+
+
+def archive_and_verify(out_spots, spots, today):
+    """存下「前一天的預測」，並用事後分析的雲量回算實際分數，統計近 30 天命中率。"""
+    pred_dir = ARCHIVE / "pred"
+    pred_dir.mkdir(parents=True, exist_ok=True)
+    tomorrow = (today + dt.timedelta(days=1)).isoformat()
+    run_at = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="minutes")
+    snap = {f"{sp['id']}|{f['event']}": {"score": f["score"], "time": f["time"], "azimuth": f["azimuth"], "run": run_at}
+            for sp in out_spots for f in sp["forecasts"] if f["date"] == tomorrow}
+    if snap:  # 同一天多次執行時，保留當天最後一次（仍是前一天做的預測）
+        (pred_dir / f"{tomorrow}.json").write_text(json.dumps(snap, ensure_ascii=False, indent=0), encoding="utf-8")
+    vfile = ARCHIVE / "verify.json"
+    ver = json.loads(vfile.read_text(encoding="utf-8")) if vfile.exists() else []
+    done = {(v["date"], v["spot"], v["event"]) for v in ver}
+    by_id = {sp["id"]: sp for sp in spots}
+    for pf in sorted(pred_dir.glob("*.json")):
+        day = pf.stem
+        age = (today - dt.date.fromisoformat(day)).days
+        if age < 1 or age > 5:  # 事件結束後隔天才驗證；超過 5 天的不再補
+            continue
+        preds = json.loads(pf.read_text(encoding="utf-8"))
+        for key, pr in preds.items():
+            sid, ev = key.split("|")
+            if (day, sid, ev) in done or sid not in by_id:
+                continue
+            obs = observed_score(by_id[sid], ev, day, pr["time"], pr["azimuth"], age)
+            if obs is None:
+                continue
+            ver.append({"date": day, "spot": sid, "event": ev, "pred": pr["score"], "obs": obs})
+            time.sleep(0.3)
+    ver.sort(key=lambda v: (v["date"], v["spot"], v["event"]))
+    vfile.write_text(json.dumps(ver, ensure_ascii=False, indent=0), encoding="utf-8")
+    cutoff = (today - dt.timedelta(days=30)).isoformat()
+    recent = [v for v in ver if v["date"] >= cutoff]
+    def stats(rows):
+        n = len(rows)
+        return {"n": n, "hits": sum(hit(v["pred"], v["obs"]) for v in rows),
+                "mae": None if not n else round(sum(abs(v["pred"] - v["obs"]) for v in rows) / n, 1)}
+    return {"window_days": 30, "since": min((v["date"] for v in ver), default=None), "overall": stats(recent),
+            "spots": {sid: stats([v for v in recent if v["spot"] == sid]) for sid in by_id},
+            "recent": recent[-40:]}
+
+
+def observed_score(sp, ev, day, hhmm, az, age):
+    """用 Open-Meteo 事後的逐時資料（past_days）回算當時的分數，不含系集，代表「實際條件」的分數。"""
+    t = f"{day}T{hhmm}"
+    mountain = sp["elev"] >= 1500
+    pts = [(sp["lat"], sp["lon"])] + [offset(sp["lat"], sp["lon"], az, k) for k in PATH_KM]
+    past = min(92, age + 1)
+    det = get("https://api.open-meteo.com/v1/forecast", {
+        "latitude": ",".join(str(p[0]) for p in pts), "longitude": ",".join(str(p[1]) for p in pts),
+        "models": MODEL, "timezone": TZ, "past_days": past, "forecast_days": 1,
+        "elevation": ",".join([str(sp["elev"])] + ["nan"] * len(PATH_KM)),
+        "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,"
+                  "temperature_2m,dew_point_2m,precipitation,wind_speed_10m,visibility"})
+    aq = get("https://air-quality-api.open-meteo.com/v1/air-quality", {
+        "latitude": sp["lat"], "longitude": sp["lon"], "timezone": TZ, "past_days": past, "forecast_days": 1,
+        "hourly": "aerosol_optical_depth,pm2_5"})
+    try:
+        inp = inputs(det[0]["hourly"], [x["hourly"] for x in det[1:]], aq, t, ev, mountain)
+    except ValueError:
+        return None
+    if inp is None:
+        return None
+    s, _ = score(inp["hi"], inp["mid"], inp["low"], inp["path_low"], inp["aod"], inp["rh"], inp["rain_cleared"], ev, mountain, inp["fog"])
+    return round(s)
+
+
 def run():
     spots = json.loads((HERE / "spots.json").read_text(encoding="utf-8"))
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
@@ -189,28 +322,12 @@ def run():
             for di in range(DAYS):
                 t = daily[ev][di]
                 tt = loc["time"]
-                g = lambda name, src=loc: at(src[name], src["time"], t)
-                low, mid, hi = g("cloud_cover_low"), g("cloud_cover_mid"), g("cloud_cover_high")
-                if low is None:
+                inp = inputs(loc, pathd, aq, t, ev, mountain)
+                if inp is None:
                     continue
-                profile = [at(p["cloud_cover_low"], p["time"], t) or 0 for p in pathd]
-                path_low = sum(w * v for w, v in zip(PATH_W, profile))
-                rh = g("relative_humidity_2m") or 70
-                tdd = (g("temperature_2m") or 20) - (g("dew_point_2m") or 15)
-                wind = g("wind_speed_10m") or 10
-                vis = g("visibility")
-                aod = at(aq["hourly"]["aerosol_optical_depth"], aq["hourly"]["time"], t)
-                pm = at(aq["hourly"]["pm2_5"], aq["hourly"]["time"], t)
-                aod = aod if aod is not None else 0.2
-                # 雨後清空：事件前 1–3 小時有雨、前 1 小時已停
-                ti = tt.index(dt.datetime.fromisoformat(t).replace(minute=0).strftime("%Y-%m-%dT%H:%M"))
-                pr = loc["precipitation"]
-                rain_before = sum((pr[j] or 0) for j in range(max(0, ti - 3), max(0, ti - 1)))
-                rain_now = (pr[ti] or 0) + (pr[ti - 1] or 0 if ti > 0 else 0)
-                rain_cleared = rain_before >= 0.5 and rain_now < 0.1
-                fog = (ev == "sunrise" and not mountain and tdd < 1.5 and wind < 7)
-                if mountain and rh >= 98:
-                    fog = True  # 山頂被雲包住
+                low, mid, hi, profile, path_low, rh, vis, aod, pm, rain_cleared, fog = (inp[k] for k in (
+                    "low", "mid", "hi", "profile", "path_low", "rh", "vis", "aod", "pm", "rain_cleared", "fog"))
+                g = lambda name, src=loc: at(src[name], src["time"], t)
                 s, sub = score(hi, mid, low, path_low, aod, rh, rain_cleared, ev, mountain, fog)
                 # 系集
                 ms = []
@@ -256,11 +373,18 @@ def run():
                     "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
                     "sea_of_clouds": sea, "fog": fog, "reasons": reasons(info)})
         fcs.sort(key=lambda f: (f["date"], f["event"] != "sunrise"))
-        out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")} | {"forecasts": fcs})
+        nights, risk = night_and_risk(sp)
+        out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")}
+                         | {"forecasts": fcs, "nights": nights, "risk": risk})
         time.sleep(0.5)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
     data = {"generated_at": now.isoformat(timespec="minutes"), "model": "ECMWF IFS 0.25° + ECMWF ENS（Open-Meteo）",
             "spots": out_spots}
+    if ARCHIVE:
+        try:
+            data["verification"] = archive_and_verify(out_spots, spots, today)
+        except Exception as e:  # 驗證失敗不影響預測發布
+            print("verification skipped:", e)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     with open(HERE / "history.jsonl", "a", encoding="utf-8") as f:

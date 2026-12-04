@@ -11,6 +11,7 @@ import {
 import { PHOTOS } from './photos';
 import { LightCard, ShareRow, WeekBest, HeatMatrix, DeltaTag, untilText } from './extras';
 import { offset } from './lib/model';
+import { NightCard, StarRank, HitRateCard, RiskCard, DriveCard, NowcastCard, PushCard } from './unique';
 import { SmartMap } from './map';
 import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
 
@@ -62,7 +63,7 @@ function MiniWeek({ fs, today, now, onPress }: { fs: Forecast[]; today: string; 
 }
 
 /* ---------------- 景點排行 ---------------- */
-type Kind = 'all' | 'sunrise' | 'sunset' | 'clouds';
+type Kind = 'all' | 'sunrise' | 'sunset' | 'clouds' | 'stars';
 type Sort = 'score' | 'p_good' | 'time' | 'dist';
 function useRanking(date: string, kind: Kind, area: string, sort: Sort) {
   const { spots, now, distKm } = useApp();
@@ -96,12 +97,12 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
         <Chip label="日出" icon="sunny-outline" active={kind === 'sunrise'} onPress={() => setKind('sunrise')} accent={T.sunrise} />
         <Chip label="夕陽" icon="partly-sunny-outline" active={kind === 'sunset'} onPress={() => setKind('sunset')} accent={T.sunset} />
         <Chip label="雲海" icon="layers-outline" active={kind === 'clouds'} onPress={() => setKind('clouds')} accent={T.quality} />
-        <Chip label="星空 · 尚未啟用" icon="star-outline" disabled />
+        <Chip label="星空" icon="star-outline" active={kind === 'stars'} onPress={() => setKind('stars')} accent={T.accent} />
       </ChipRow></View>
       <View style={st.fRow}><Text style={st.fLbl}>地區</Text><ChipRow>{areas.map((a) => <Chip key={a} label={a} active={a === area} onPress={() => setArea(a)} accent={T.accent} />)}</ChipRow></View>
-      <View style={st.fRow}><Text style={st.fLbl}>排序</Text>
+      {kind !== 'stars' && <View style={st.fRow}><Text style={st.fLbl}>排序</Text>
         <Segment items={[{ key: 'score' as Sort, label: '分數' }, { key: 'p_good' as Sort, label: '很美機率' }, { key: 'time' as Sort, label: '時間' }, ...(hasLoc ? [{ key: 'dist' as Sort, label: '離我最近' }] : [])]} value={sort} onChange={setSort} />
-      </View>
+      </View>}
     </Card>
   );
   const list = (
@@ -143,8 +144,8 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
     <View style={{ gap: 16 }}>
       {filters}
       {kind === 'clouds' && <Text style={ds.small}>雲海只列高山景點的日出，條件成立的排在前面。雲海目前只有成立／不成立的判斷，還沒有機率。</Text>}
-      <Grid wide={wide} ratio={[7, 5]}>{[list, side]}</Grid>
-      <HeatMatrix event={kind === 'sunrise' || kind === 'clouds' ? 'sunrise' : 'sunset'} onOpen={(x, f) => nav.openSpot(x.id, f.event, f.date)} />
+      <Grid wide={wide} ratio={[7, 5]}>{kind === 'stars' ? [<StarRank date={d} area={area} onOpen={(x) => nav.openSpot(x.id, undefined, d)} />, <GradeLegend />] : [list, side]}</Grid>
+      {kind !== 'stars' && <HeatMatrix event={kind === 'sunrise' || kind === 'clouds' ? 'sunrise' : 'sunset'} onOpen={(x, f) => nav.openSpot(x.id, f.event, f.date)} />}
     </View>
   );
 }
@@ -219,7 +220,6 @@ export function MapScreen({ nav, wide }: { nav: Nav; wide: boolean }) {
           <Chip label="夕陽" icon="partly-sunny-outline" active={layer === 'sunset'} onPress={() => { setLayer('sunset'); setSel(null); }} accent={T.sunset} />
           <Chip label="日出" icon="sunny-outline" active={layer === 'sunrise'} onPress={() => { setLayer('sunrise'); setSel(null); }} accent={T.sunrise} />
           <Chip label="雲海" icon="layers-outline" active={layer === 'clouds'} onPress={() => { setLayer('clouds'); setSel(null); }} accent={T.quality} />
-          <Chip label="星空 · 即將推出" icon="star-outline" disabled />
         </ChipRow>
       </View>
       <Grid wide={wide} ratio={[6, 5]}>{[map, info]}</Grid>
@@ -246,7 +246,7 @@ export function Plan({ nav, wide }: { nav: Nav; wide: boolean }) {
         {items.length === 0 ? <Text style={ds.body}>先收藏景點，這裡會列出它們預測期間內達到門檻的日出夕陽。</Text>
           : hits.length === 0 ? <Text style={ds.body}>收藏的景點在預測期間內都沒有達到 {prefs.threshold} 分。可以到「我的」調低門檻。</Text>
           : hits.map(({ x, f }) => <SpotRow key={x.id + f.date + f.event} x={x} f={f} today={today} onPress={() => nav.openSpot(x.id, f.event, f.date)} />)}
-        <View style={{ marginTop: 10 }}><Pending text="推播通知待串接：目前只在打開 App 時顯示，不會主動通知" /></View>
+        <Text style={[ds.small, { marginTop: 10 }]}>想在分數變好時收到通知，可以到景點詳細頁或「我的」訂閱推播。</Text>
       </Card>
     </>
   );
@@ -302,11 +302,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
         </View>
         <Text style={[ds.small, { color: T.dim }]}>設定只存在這台裝置上，用來篩選「觀測計畫」的時段。</Text>
       </Card>
-      <Card style={{ gap: 12 }}>
-        <SectionTitle icon="notifications-outline" title="通知" />
-        <Row label="推播通知" value="尚未開放" />
-        <Pending text="需要推播服務與通知權限，待串接" />
-      </Card>
+      <PushCard />
       <Card style={{ gap: 12 }}>
         <SectionTitle icon="bookmark-outline" title="收藏" />
         <Row label="已收藏景點" value={`${favs.length} 個`} action={<Pressable onPress={() => nav.go({ tab: 'plan' })} hitSlop={8}><Text style={st.link}>前往觀測計畫</Text></Pressable>} />
@@ -321,6 +317,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
         <SectionTitle icon="help-circle-outline" title="怎麼看預測" />
         {HELP.map(([h, t]) => <Text key={h} style={ds.body}><Text style={{ color: T.fg, fontWeight: '700' }}>{h}　</Text>{t}</Text>)}
       </Card>
+      <HitRateCard />
       <GradeLegend />
       <Card style={{ gap: 8 }}>
         <SectionTitle icon="server-outline" title="資料來源" />
@@ -333,7 +330,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
             <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
           </Pressable>
         ))}
-        <Text style={ds.small}>天際 Skyline v0.4.0</Text>
+        <Text style={ds.small}>天際 Skyline v0.5.0</Text>
       </Card>
     </>
   );
@@ -371,7 +368,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
         <Text style={st.heroKicker}>{x.region} · {x.type}{x.elev >= 500 ? ` · 海拔 ${x.elev} m` : ''}</Text>
         <Text style={[st.heroTitle, { fontSize: 28 }]}>{x.name}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={st.heroSub}>{dayLabel(f.date, today)} {evName(f.event)} {f.time} · 方位 {f.azimuth}°{untilText(f, now) ? ` · ${untilText(f, now)}` : ''}</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, alignItems: 'center' }}>
               <GradePill score={f.score} grade={f.grade} />
@@ -425,6 +422,12 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   );
   const shoot = <ShootTips f={f} x={x} />;
   const light = <LightCard x={x} f={f} />;
+  const night = <NightCard x={x} date={f.date} />;
+  const risk = <RiskCard x={x} date={f.date} />;
+  const hitrate = x.id === MY_ID ? null : <HitRateCard x={x} />;
+  const drive = x.id === MY_ID ? null : <DriveCard x={x} f={f} />;
+  const nowcast = f.date === today ? <NowcastCard x={x} f={f} /> : null;
+  const push = x.id === MY_ID ? null : <PushCard spot={x} />;
   const shareRow = <ShareRow x={x} f={f} />;
   const history = (
     <Card>
@@ -433,14 +436,15 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
     </Card>
   );
   if (wide) {
-    const left = <>{hero}{evChips}{actions}{shareRow}{summary}{probs}{shoot}</>;
-    const right = <>{trend}{light}{cond}{path}{history}</>;
+    const left = <>{hero}{evChips}{actions}{shareRow}{summary}{probs}{drive}{nowcast}{risk}{shoot}</>;
+    const right = <>{trend}{light}{night}{hitrate}{cond}{path}{push}{history}</>;
     return <Grid wide ratio={[6, 5]}>{[left, right]}</Grid>;
   }
   const tabs: { key: DTab; label: string }[] = [
     { key: 'today', label: `${dayLabel(f.date, today, false)}預測` },
     { key: 'trend', label: `${series.length} 日趨勢` },
     { key: 'shoot', label: '光線與拍攝' },
+    { key: 'night', label: '夜景星空' },
     { key: 'history', label: '歷史實況' },
   ];
   return (
@@ -448,9 +452,10 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
       {hero}
       {evChips}
       <Segment items={tabs.map((t) => ({ ...t, color: T.sunset }))} value={tabSel} onChange={setTab} />
-      {tabSel === 'today' && <>{probs}{summary}{cond}</>}
-      {tabSel === 'trend' && <>{trend}{path}</>}
+      {tabSel === 'today' && <>{probs}{summary}{drive}{nowcast}{risk}{cond}</>}
+      {tabSel === 'trend' && <>{trend}{hitrate}{path}{push}</>}
       {tabSel === 'shoot' && <>{light}{shoot}</>}
+      {tabSel === 'night' && night}
       {tabSel === 'history' && history}
       {actions}
       {shareRow}
@@ -458,7 +463,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   );
 }
 
-type DTab = 'today' | 'trend' | 'shoot' | 'history';
+type DTab = 'today' | 'trend' | 'shoot' | 'night' | 'history';
 const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
 const addMin = (hhmm: string, m: number) => {
   const [h, mi] = hhmm.split(':').map(Number);

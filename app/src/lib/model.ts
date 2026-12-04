@@ -41,9 +41,18 @@ export type Spot = {
   type: string;
   events: EventKind[];
   forecasts: Forecast[];
+  /** 夜間逐時：[時, 總雲量%, 低雲%, 能見度km, 氣溫°C, 陣風km/h]，當天 18 時到隔天 05 時 */
+  nights?: { date: string; hours: [string, number | null, number | null, number | null, number | null, number | null][] }[];
+  /** 白天（04–20 時）風險指標 */
+  risk?: { date: string; tmin: number | null; gust: number | null; snow: number; vis_min: number | null }[];
 };
 
-export type SpotsData = { generated_at: string; model: string; spots: Spot[] };
+export type VerifyStats = { n: number; hits: number; mae: number | null };
+export type Verification = {
+  window_days: number; since: string | null; overall: VerifyStats; spots: Record<string, VerifyStats>;
+  recent: { date: string; spot: string; event: EventKind; pred: number; obs: number }[];
+};
+export type SpotsData = { generated_at: string; model: string; spots: Spot[]; verification?: Verification };
 
 const TZ = 'Asia/Taipei';
 const DAYS = 7;
