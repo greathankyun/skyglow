@@ -39,7 +39,12 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET')return;
-  if(u.origin===location.origin&&!u.pathname.endsWith('data.json')){
+  // 頁面本身走網路優先：有網路就拿最新版，離線才用快取，避免更新後還看到舊版
+  if(e.request.mode==='navigate'){
+    e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put('${BASE}',c))}return r}).catch(()=>caches.match('${BASE}')));
+    return;
+  }
+  if(u.origin===location.origin&&!u.pathname.endsWith('data.json')&&!u.pathname.endsWith('version.json')){
     e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).catch(()=>caches.match('${BASE}'))));
     return;
   }
@@ -47,6 +52,7 @@ self.addEventListener('fetch',e=>{
 });
 `;
 writeFileSync(join(DIST, 'sw.js'), sw);
+writeFileSync(join(DIST, 'version.json'), JSON.stringify({ version: JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo.version }));
 
 let html = readFileSync(join(DIST, 'index.html'), 'utf8');
 html = html.replace('<html lang="en">', '<html lang="zh-Hant-TW">');
@@ -71,7 +77,7 @@ input::placeholder{color:#6B7891}
 input:focus-visible{outline:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('${BASE}sw.js',{scope:'${BASE}'}))}</script>
+<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('${BASE}sw.js',{scope:'${BASE}',updateViaCache:'none'}).then(r=>r&&r.update()).catch(()=>{}))}</script>
 `;
 html = html.replace('</head>', head + '</head>');
 writeFileSync(join(DIST, 'index.html'), html);
