@@ -11,6 +11,7 @@ import {
 import { PHOTOS } from './photos';
 import { LightCard, ShareRow, WeekBest, HeatMatrix, DeltaTag, untilText } from './extras';
 import { offset } from './lib/model';
+import { APP_VERSION } from './update';
 import { NightCard, ViewRank, MeteorCard, LiveCamCard, seaGrade, HitRateCard, RiskCard, DriveCard, NowcastCard, PushCard } from './unique';
 import { SmartMap } from './map';
 import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
@@ -335,7 +336,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
             <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
           </Pressable>
         ))}
-        <Text style={ds.small}>天際 Skyline v0.6.0</Text>
+        <Text style={ds.small}>天際 Skyline v{APP_VERSION}</Text>
       </Card>
     </>
   );
