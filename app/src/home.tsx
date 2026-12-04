@@ -10,6 +10,7 @@ import { ScoreRing, TrendLine, RecoCard, RankLine, StateCard, CardHead, LinkBtn,
 import { SmartMap } from './map';
 import { untilText } from './extras';
 import { TonightCard, SeasonCard, LiveHubCard } from './unique';
+import { ConfidencePill } from './confidence';
 import type { Nav } from './screens';
 
 export type Size = 'xl' | 'lg' | 'md' | 'sm';
@@ -63,7 +64,8 @@ function SunCard({ f, event, spot, today, past, onPress, tall, load }: { load: L
         <View style={{ flex: 1 }}>
           <Text style={st.sunLbl}>{label}</Text>
           <Text style={st.sunTime}>{f.time}</Text>
-          <Text style={st.sunMeta} numberOfLines={1}>{f.palette} · 很美機率 {f.p_good ?? '—'}%</Text>
+          <Text style={st.sunMeta} numberOfLines={1}>{f.palette}{f.p_good != null ? ` · 很美機率 ${f.p_good}%` : ''}</Text>
+          <View style={{ marginTop: 6 }}><ConfidencePill f={f} today={today} /></View>
         </View>
         <Text style={st.sunTag}>{dayLabel(f.date, today, false)}{past ? ' · 已過' : untilText(f, now) ? ` · ${untilText(f, now)}` : ''}</Text>
       </View>
@@ -78,7 +80,7 @@ function SunCard({ f, event, spot, today, past, onPress, tall, load }: { load: L
   );
 }
 
-function BestCard({ rise, set, onOpen, title, load }: { load: Load; rise?: Forecast; set?: Forecast; onOpen: (f: Forecast) => void; title: string }) {
+function BestCard({ rise, set, onOpen, title, load, today }: { load: Load; rise?: Forecast; set?: Forecast; onOpen: (f: Forecast) => void; title: string; today: string }) {
   const best = [rise, set].filter(Boolean).sort((a, b) => b!.score - a!.score)[0];
   return (
     <Card style={{ flex: 1, minHeight: 176 }}>
@@ -89,6 +91,7 @@ function BestCard({ rise, set, onOpen, title, load }: { load: Load; rise?: Forec
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: gradeColor(best.score), fontSize: 26, fontWeight: '800' }}>{best.grade}</Text>
             <Text style={ds.body}>{evName(best.event)} {best.time} · {best.palette}</Text>
+            <ConfidencePill f={best} today={today} />
             <Text style={[ds.small, { color: T.dim }]}>取當天日出與夕陽中分數較高者</Text>
           </View>
         </Pressable>
@@ -97,7 +100,7 @@ function BestCard({ rise, set, onOpen, title, load }: { load: Load; rise?: Forec
   );
 }
 
-function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Load }) {
+function ProbCard({ f, spot, load, today }: { f?: Forecast; spot: Spot | null; load: Load; today: string }) {
   const mountain = spot ? isMountain(spot) : false;
   // 系集資料暫缺時該格不顯示，而不是寫「資料不足」
   const tiles = (f ? [
@@ -109,9 +112,10 @@ function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Lo
   ] : []).filter(Boolean) as { icon: IconName; label: string; v: string; color: string }[];
   return (
     <Card style={{ flex: 1 }}>
-      <CardHead icon="star" title={f ? `${evName(f.event)}觀賞機率` : '觀賞機率'} />
-      {!f ? <Missing load={load} empty="這一天還沒有觀賞機率。" /> : (
+      <CardHead icon="star" title={f ? `${evName(f.event)}機率與信心` : '機率與信心'} />
+      {!f ? <Missing load={load} empty="這一天還沒有機率資料。" /> : (
         <>
+          <View style={{ marginBottom: 10 }}><ConfidencePill f={f} today={today} withWhy /></View>
           {tiles.length === 0 ? <Text style={[ds.body, { color: T.dim }]}>機率要等系集預報更新後才算得出來，分數仍可參考。</Text> :
           <View style={st.probRow}>
             {tiles.map((t, i) => (
@@ -123,7 +127,7 @@ function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Lo
             ))}
           </View>}
           <Text style={[ds.small, { color: T.dim, marginTop: 10 }]}>
-            {f.members ? `ECMWF ${f.members} 個系集成員` : '系集資料暫缺'}{f.range[0] != null ? `，分數可能範圍 ${f.range[0]}–${f.range[1]}` : ''}{mountain ? '。雲海指數依低雲量與山頂濕度估算' : ''}
+            {f.members ? `機率＝ECMWF ${f.members} 組系集預報中達標的比例，還沒有用實際觀測校正` : '系集資料暫缺'}{mountain ? '。雲海指數依低雲量與山頂濕度估算，不是機率' : ''}
           </Text>
         </>
       )}
@@ -189,8 +193,8 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
 
   const sunrise = <SunCard f={rise} event="sunrise" spot={spot} today={today} past={!!rise && isPast(rise, now)} onPress={rise ? () => open(rise) : undefined} tall={size === 'xl'} load={load} />;
   const sunset = <SunCard f={set} event="sunset" spot={spot} today={today} past={!!set && isPast(set, now)} onPress={set ? () => open(set) : undefined} tall={size === 'xl'} load={load} />;
-  const best = <BestCard rise={rise} set={set} onOpen={open} title={`${dayLabel(date, today, false)}最高分`} load={load} />;
-  const prob = <ProbCard f={focus} spot={spot} load={load} />;
+  const best = <BestCard rise={rise} set={set} onOpen={open} title={`${dayLabel(date, today, false)}最高分`} load={load} today={today} />;
+  const prob = <ProbCard f={focus} spot={spot} load={load} today={today} />;
   const reco = (
     <Card style={{ flex: 1.7 }}>
       <CardHead icon="trophy" title={`${dayLabel(date, today, false)}推薦景點`} extra="Top 3" right={<LinkBtn label="查看排行" onPress={() => nav.go({ tab: 'rank' })} />} />
@@ -229,11 +233,14 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
   );
 
   const G = size === 'xl' ? 20 : size === 'sm' ? 12 : 16;
+  // 位置名稱：已經知道位置（含拒絕定位時的「台北（預設位置）」）就直接顯示，不要停在「取得位置中」
+  const placeName = spot ? `${spot.name}${spot.id === MY_ID ? '' : ` · ${spot.region}`}`
+    : app.place === MY_ID ? (my.loc ? (my.loc.label === '目前位置' ? '我的位置' : my.loc.label) : '取得位置中') : '景點';
   const head = (
     <View style={{ marginBottom: G }}>
       <Text style={[st.title, size === 'sm' && { fontSize: 26 }]}>{date === today ? '今日' : dayLabel(date, today, false)}，迎接最美的天空</Text>
       <Text style={st.subtitle}>
-        {spot ? `${spot.name}${spot.id === MY_ID ? '' : ` · ${spot.region}`}` : '取得位置中'} · 日出、夕陽與雲彩預測，為你找到最佳觀賞時機
+        {placeName} · 日出、夕陽與雲彩預測，為你找到最佳觀賞時機
       </Text>
     </View>
   );
@@ -244,6 +251,18 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
       {errorTxt && <StateCard kind="error" text={errorTxt} onRetry={app.refresh} />}
     </>
   );
+
+  // 這個地點的預測載入失敗：不要留下一排空卡片，只保留一張狀態卡和不依賴這個地點的內容
+  if (!spot && errorTxt) {
+    const rest = [sp.data ? reco : null, live, sp.data ? tonight : null, sp.data ? rank : null, season, sp.data ? mapCard : null].filter(Boolean) as React.ReactElement[];
+    const pairs = size === 'sm' || size === 'md' ? rest.map((c) => [c]) : rest.reduce<React.ReactElement[][]>((a, c, i) => (i % 2 ? a[a.length - 1].push(c) : a.push([c]), a), []);
+    return (
+      <View style={{ gap: G }}>
+        {head}{status}
+        {pairs.map((p, i) => <View key={i} style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{p.map((c, j) => <React.Fragment key={j}>{c}</React.Fragment>)}</View>)}
+      </View>
+    );
+  }
 
   if (size === 'xl') {
     return (

@@ -138,8 +138,8 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
         </SkyScene>
       </Pressable>
       <Card>
-        <SectionTitle icon="analytics-outline" title="第一名觀賞機率" />
-        <ProbTiles f={best.f} mountain={isMountain(best.x)} />
+        <SectionTitle icon="analytics-outline" title="第一名機率與信心" />
+        <ProbTiles f={best.f} mountain={isMountain(best.x)} today={today} />
       </Card>
       <GradeLegend />
     </>
@@ -203,7 +203,7 @@ export function MapScreen({ nav, wide }: { nav: Nav; wide: boolean }) {
           </View>
         </View>
         <Text style={[ds.small, { color: evColor(cur.f.event) }]}>{dayLabel(cur.f.date, today)} {evName(cur.f.event)} {cur.f.time} · {cur.f.palette}{isPast(cur.f, now) ? ' · 已過' : ''}</Text>
-        <ProbTiles f={cur.f} mountain={isMountain(cur.x)} />
+        <ProbTiles f={cur.f} mountain={isMountain(cur.x)} today={today} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button label="看詳細" icon="arrow-forward" onPress={() => nav.openSpot(cur.x.id, cur.f!.event, cur.f!.date)} style={{ flex: 1 }} />
           <Button kind="ghost" label="導航" icon="navigate-outline" onPress={() => openMaps(cur.x)} style={{ flex: 1 }} />
@@ -280,8 +280,9 @@ export function Plan({ nav, wide }: { nav: Nav; wide: boolean }) {
 
 /* ---------------- 我的 ---------------- */
 const HELP: [string, string][] = [
-  ['分數', '0–100。30 以上不錯、60 以上很美、80 以上火燒雲。'],
-  ['很美機率', 'ECMWF 51 個系集成員裡，有幾成算出 60 分以上。火燒雲機率是 80 分以上。'],
+  ['分數', '0–100，代表預測的景色好不好。30 以上不錯、60 以上很美、80 以上火燒雲。'],
+  ['很美機率', 'ECMWF 51 組系集預報裡，有幾成算出 60 分以上；火燒雲機率是 80 分以上。這是預報之間的比例，還沒有用實際觀測校正。'],
+  ['信心', '這次預測有多可靠。看兩件事：是幾天後的預報，以及 51 組預報彼此一致不一致。信心低時分數只能當參考。'],
   ['被雲遮住', '系集成員裡，太陽方向低雲太厚、把光擋住的比例。'],
   ['光路低雲', '往太陽方向 25–300 公里的低雲，越低越好，太多會擋光。'],
   ['色調', '高雲多偏粉紫、中雲多偏橘紅、空氣混濁偏暗紅。畫面上的漸層就是預測色調。'],
@@ -411,8 +412,8 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   );
   const probs = (
     <Card>
-      <CardHead icon="star" title="觀賞機率" />
-      <ProbTiles f={f} mountain={mountain} />
+      <CardHead icon="star" title="機率與信心" />
+      <ProbTiles f={f} mountain={mountain} today={today} />
     </Card>
   );
   const trend = (
@@ -544,7 +545,7 @@ const st = StyleSheet.create({
   heroSub: { color: 'rgba(238,242,248,0.78)', fontSize: 13 },
   cardTitle: { color: T.fg, fontSize: 17, fontWeight: '800' },
   rowLbl: { color: T.fg, fontSize: 14, fontWeight: '600' },
-  mwHead: { flex: 1, textAlign: 'center', color: T.muted, fontSize: 11.5 },
+  mwHead: { flex: 1, textAlign: 'center', color: T.muted, fontSize: 12 },
   mwCell: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   fLbl: { color: T.muted, fontSize: 13, width: 32 },

@@ -1,4 +1,4 @@
-// 別人沒有的功能：一晚行程（夜景、星空）、命中率、高山風險、開車時間、出發前最後確認、推播訂閱
+// 別人沒有的功能：一晚行程（夜景、星空）、與事後分析一致率、高山風險、開車時間、出發前最後確認、推播訂閱
 // 資料來源：data.json（Open-Meteo 逐時夜間雲量、風險指標、事後驗證）、裝置天文計算、
 // OSRM 路線服務、中央氣象署衛星雲圖與雷達圖、ntfy.sh 推播。沒有任何假資料。
 import React, { useEffect, useMemo, useState } from 'react';
@@ -160,16 +160,16 @@ export function HitRateCard({ x }: { x?: Spot }) {
   const rows = v && x ? v.recent.filter((r) => r.spot === x.id).slice(-6).reverse() : [];
   return (
     <Card>
-      <CardHead icon="checkmark-circle-outline" title={x ? '這個景點的預測準不準' : '預測命中率'} extra={`近 ${v?.window_days ?? 30} 天`} color={T.quality} />
+      <CardHead icon="checkmark-circle-outline" title={x ? '這個景點與事後分析一致嗎' : '與事後分析一致率'} extra={`近 ${v?.window_days ?? 30} 天`} color={T.quality} />
       {!v || !s ? (
-        <Text style={ds.body}>從 12/5 開始，每天存下「前一天的預測」，事件過後用實際雲量回算分數比對。累積 5 次以上就會顯示命中率。</Text>
+        <Text style={ds.body}>從 12/5 開始，每天存下「前一天的預測」，事件過後用 Open-Meteo 事後分析的雲量回算分數比對。累積 5 次以上就會顯示一致率。</Text>
       ) : s.n < 5 ? (
-        <Text style={ds.body}>累積中：已驗證 {s.n} 次{v.since ? `（${v.since.slice(5).replace('-', '/')} 起）` : ''}，滿 5 次後顯示命中率。</Text>
+        <Text style={ds.body}>累積中：已驗證 {s.n} 次{v.since ? `（${v.since.slice(5).replace('-', '/')} 起）` : ''}，滿 5 次後顯示一致率。</Text>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
           <Text style={{ color: T.quality, fontSize: 38, fontWeight: '800' }}>{Math.round((s.hits / s.n) * 100)}<Text style={{ fontSize: 16 }}>%</Text></Text>
           <View style={{ paddingBottom: 6 }}>
-            <Text style={ds.body}>{s.n} 次中命中 {s.hits} 次</Text>
+            <Text style={ds.body}>{s.n} 次中一致 {s.hits} 次</Text>
             <Text style={ds.small}>平均誤差 {s.mae} 分</Text>
           </View>
         </View>
@@ -179,12 +179,12 @@ export function HitRateCard({ x }: { x?: Spot }) {
           {rows.map((r) => (
             <View key={r.date + r.event} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={ds.small}>{dayLabel(r.date, today)} {evName(r.event)}</Text>
-              <Text style={ds.small}>預測 {r.pred} · 實際 {r.obs} {Math.abs(r.pred - r.obs) <= 15 ? '✓' : '✗'}</Text>
+              <Text style={ds.small}>預測 {r.pred} · 事後 {r.obs} {Math.abs(r.pred - r.obs) <= 15 ? '✓' : '✗'}</Text>
             </View>
           ))}
         </View>
       )}
-      <Text style={[ds.small, { color: T.dim, marginTop: 8 }]}>命中＝分數差 15 分以內或同一個等級。「實際」是事後用 Open-Meteo 的過去雲量回算的分數，不是現場照片。</Text>
+      <Text style={[ds.small, { color: T.dim, marginTop: 8 }]}>一致＝分數差 15 分以內或同一個等級。「事後」是用 Open-Meteo 事後分析的雲量回算的分數，等於拿模型跟模型比，不是現場實際看到的天空，所以會高估準確度。真正的驗證要等觀測回報功能上線。</Text>
     </Card>
   );
 }
@@ -412,8 +412,23 @@ export function ViewRank({ mode, date, area = '全部', onOpen, limit }: { mode:
   const m = MODE[mode];
   const sh = mode === 'meteor' ? upcomingShowers(date, 1)[0] : null;
   const shDate = sh?.date ?? date;
+  const { dates } = useApp();
   const rows = useMemo(() => viewRows(spots, mode, date, area), [spots, mode, date, area]);
-  const shown = limit ? rows.slice(0, limit) : rows;
+  // 整頁都是 0 分沒有參考價值：先給一句摘要，並找出這週其他天最有機會的一天
+  const weak = rows.length > 0 && rows[0].v <= (mode === 'meteor' ? 2 : 5);
+  const [showAll, setShowAll] = useState(false);
+  const alt = useMemo(() => {
+    if (!weak || mode === 'meteor') return null;
+    let b: { d: string; x: Spot; v: number } | null = null;
+    for (const d of dates) {
+      if (d === date) continue;
+      const r = viewRows(spots, mode, d, area)[0];
+      if (r && r.v > (b?.v ?? 5)) b = { d, x: r.x, v: r.v };
+    }
+    return b;
+  }, [weak, mode, dates, date, spots, area]);
+  const shown = weak && !showAll && !limit ? [] : limit ? rows.slice(0, limit) : rows;
+  const what = mode === 'sea' ? '雲海' : mode === 'star' ? '看星星' : mode === 'view' ? '看夜景' : '看流星';
   const label = mode === 'sea' ? dayLabel(date, today, false) : mode === 'meteor' ? `${sh?.name ?? ''} ${shDate.slice(5).replace('-', '/')} 晚上` : `${dayLabel(date, today, false)}晚上`;
   const grade = (v: number) => (mode === 'sea' ? seaGrade(v) : mode === 'meteor' ? (v >= 30 ? '很多' : v >= 10 ? '不少' : v >= 3 ? '零星' : '很少') : starGrade(v));
   const color = (v: number) => (mode === 'meteor' ? gradeColor(Math.min(100, v * 2.5)) : gradeColor(v));
@@ -421,6 +436,21 @@ export function ViewRank({ mode, date, area = '全部', onOpen, limit }: { mode:
     <Card style={{ padding: 10 }}>
       <CardHead icon={m.icon} title={`${label}${m.title.replace('排行', '')}排行`} extra={`${rows.length} 筆 · ${m.unit}`} color={m.color} />
       {rows.length === 0 && <StateCard kind="empty" text={m.empty} />}
+      {weak && (
+        <View style={{ gap: 8, padding: 6 }}>
+          <Text style={ds.body}>{mode === 'sea' ? dayLabel(date, today, false) : `${dayLabel(date, today, false)}晚上`}{area === '全部' ? '各地' : area}都不適合{what}，最高只有 {rows[0].v}。</Text>
+          {alt ? (
+            <Pressable onPress={() => onOpen(alt.x)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={[ds.body, { color: T.quality }]}>這週最有機會：{dayLabel(alt.d, today, false)} {alt.x.name}（{alt.v}）›</Text>
+            </Pressable>
+          ) : mode !== 'meteor' ? <Text style={[ds.small, { color: T.dim }]}>未來 7 天也都沒有明顯的機會。</Text> : null}
+          {!limit && (
+            <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={[ds.small, { color: T.muted }]}>{showAll ? '收合列表' : `仍然顯示全部 ${rows.length} 筆`}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       {shown.map(({ x, v, sub }, i) => (
         <Pressable key={x.id} onPress={() => onOpen(x)} accessibilityRole="button" accessibilityLabel={`${x.name} ${m.unit} ${v}`}
           style={({ hovered }: any) => [st.srow, hovered && { backgroundColor: 'rgba(170,190,235,0.06)' }]}>
@@ -646,12 +676,12 @@ const st = StyleSheet.create({
   camCover: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: '#0B1020', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.border },
   planChip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, gap: 1 },
   planT: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  planL: { color: T.muted, fontSize: 11.5 },
+  planL: { color: T.muted, fontSize: 12 },
   bars: { flexDirection: 'row', gap: 4, marginTop: 14, marginBottom: 6 },
   barCol: { flex: 1, alignItems: 'center', gap: 3 },
   barTrack: { width: '70%', height: 80, justifyContent: 'flex-end', backgroundColor: 'rgba(150,163,184,0.08)', borderRadius: 4 },
-  barTop: { color: T.muted, fontSize: 10.5, fontVariant: ['tabular-nums'] },
-  barH: { color: T.dim, fontSize: 10.5 },
+  barTop: { color: T.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
+  barH: { color: T.dim, fontSize: 12 },
   srow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12 },
   srank: { width: 22, color: T.muted, fontWeight: '800', fontSize: 15, textAlign: 'center' },
   nowBox: { marginTop: 10, height: 300, borderRadius: 14, overflow: 'hidden', backgroundColor: '#05080F', alignItems: 'center', justifyContent: 'center' },

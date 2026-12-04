@@ -44,9 +44,13 @@ export function RealMap({ points, selected, onSelect, height, onFail, compact, r
       const active = mk.id === selected;
       const r = mk.score == null ? 10 : compact ? 26 : 30;
       const icon = L.divIcon({ html: markerHtml(mk, active, compact), className: '', iconSize: [r, r], iconAnchor: [r / 2, r / 2] });
-      const marker = L.marker([mk.lat, mk.lon], { icon, keyboard: true, title: `${mk.name}${mk.score != null ? ` ${mk.score} 分` : ''}`, zIndexOffset: active ? 1000 : 0 });
+      const label = `${mk.name}${mk.score != null ? ` ${mk.score} 分，開啟詳細` : '，沒有預測'}`;
+      const marker = L.marker([mk.lat, mk.lon], { icon, keyboard: mk.score != null, title: label, zIndexOffset: active ? 1000 : 0 });
       if (mk.score != null) marker.on('click', () => cb.current.onSelect?.(mk.id));
       marker.addTo(g);
+      // 讓讀螢幕軟體念得出標記名稱
+      const el = marker.getElement();
+      if (el) { el.setAttribute('aria-label', label); el.setAttribute('role', mk.score != null ? 'button' : 'img'); }
     }
   }, [points, selected, compact, ray?.to[0], ray?.to[1], ray?.color]); // eslint-disable-line react-hooks/exhaustive-deps
 
