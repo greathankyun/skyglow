@@ -35,6 +35,12 @@ function altitude(ra: number, dec: number, d: number, lat: number, lon: number) 
 }
 
 export const sunAlt = (ms: number, lat: number, lon: number) => { const d = toDays(ms); const s = sunCoords(d); return altitude(s.ra, s.dec, d, lat, lon); };
+/** 地月距離（公里），低於約 36 萬公里的滿月常被稱為超級月亮 */
+export const moonDist = (ms: number) => moonCoords(toDays(ms)).dist;
+/** 任一天體（赤經、赤緯，度）的高度 */
+export const raDecAlt = (raDeg: number, decDeg: number, ms: number, lat: number, lon: number) => altitude(RAD * raDeg, RAD * decDeg, toDays(ms), lat, lon);
+/** 銀河核心（人馬座 A*，赤經 266.4°、赤緯 −28.9°）的高度 */
+export const gcAlt = (ms: number, lat: number, lon: number) => altitude(RAD * 266.405, RAD * -28.936, toDays(ms), lat, lon);
 export const moonAlt = (ms: number, lat: number, lon: number) => { const d = toDays(ms); const m = moonCoords(d); return altitude(m.ra, m.dec, d, lat, lon); };
 
 /** 月亮被照亮的比例（0–1）與相位（0 新月、0.25 上弦、0.5 滿月、0.75 下弦） */

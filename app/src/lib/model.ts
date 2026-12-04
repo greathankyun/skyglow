@@ -27,6 +27,8 @@ export type Forecast = {
   colors: string[];
   peak: [number, number];
   sea_of_clouds: boolean;
+  /** 雲海指數 0–100（只有高山或雲海景點有） */
+  sea_score?: number | null;
   fog: boolean;
   reasons: string[];
 };
@@ -40,6 +42,10 @@ export type Spot = {
   elev: number;
   type: string;
   events: EventKind[];
+  /** 適合的景觀類型：sunrise、sunset、cloudsea、stars、nightview */
+  views?: string[];
+  /** 光害等級估計（Bortle 1–9，依地點類型粗估） */
+  bortle?: number;
   forecasts: Forecast[];
   /** 夜間逐時：[時, 總雲量%, 低雲%, 能見度km, 氣溫°C, 陣風km/h]，當天 18 時到隔天 05 時 */
   nights?: { date: string; hours: [string, number | null, number | null, number | null, number | null, number | null][] }[];

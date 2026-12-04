@@ -11,7 +11,7 @@ import {
 import { PHOTOS } from './photos';
 import { LightCard, ShareRow, WeekBest, HeatMatrix, DeltaTag, untilText } from './extras';
 import { offset } from './lib/model';
-import { NightCard, StarRank, HitRateCard, RiskCard, DriveCard, NowcastCard, PushCard } from './unique';
+import { NightCard, ViewRank, MeteorCard, LiveCamCard, seaGrade, HitRateCard, RiskCard, DriveCard, NowcastCard, PushCard } from './unique';
 import { SmartMap } from './map';
 import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
 
@@ -63,7 +63,8 @@ function MiniWeek({ fs, today, now, onPress }: { fs: Forecast[]; today: string; 
 }
 
 /* ---------------- 景點排行 ---------------- */
-type Kind = 'all' | 'sunrise' | 'sunset' | 'clouds' | 'stars';
+type Kind = 'all' | 'sunrise' | 'sunset' | 'clouds' | 'stars' | 'night' | 'meteor';
+const VIEW_KIND: Partial<Record<Kind, 'sea' | 'star' | 'view' | 'meteor'>> = { clouds: 'sea', stars: 'star', night: 'view', meteor: 'meteor' };
 type Sort = 'score' | 'p_good' | 'time' | 'dist';
 function useRanking(date: string, kind: Kind, area: string, sort: Sort) {
   const { spots, now, distKm } = useApp();
@@ -98,9 +99,11 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
         <Chip label="夕陽" icon="partly-sunny-outline" active={kind === 'sunset'} onPress={() => setKind('sunset')} accent={T.sunset} />
         <Chip label="雲海" icon="layers-outline" active={kind === 'clouds'} onPress={() => setKind('clouds')} accent={T.quality} />
         <Chip label="星空" icon="star-outline" active={kind === 'stars'} onPress={() => setKind('stars')} accent={T.accent} />
+        <Chip label="夜景" icon="business-outline" active={kind === 'night'} onPress={() => setKind('night')} accent="#FFC86B" />
+        <Chip label="流星雨" icon="sparkles-outline" active={kind === 'meteor'} onPress={() => setKind('meteor')} accent="#B49CFF" />
       </ChipRow></View>
       <View style={st.fRow}><Text style={st.fLbl}>地區</Text><ChipRow>{areas.map((a) => <Chip key={a} label={a} active={a === area} onPress={() => setArea(a)} accent={T.accent} />)}</ChipRow></View>
-      {kind !== 'stars' && <View style={st.fRow}><Text style={st.fLbl}>排序</Text>
+      {!VIEW_KIND[kind] && <View style={st.fRow}><Text style={st.fLbl}>排序</Text>
         <Segment items={[{ key: 'score' as Sort, label: '分數' }, { key: 'p_good' as Sort, label: '很美機率' }, { key: 'time' as Sort, label: '時間' }, ...(hasLoc ? [{ key: 'dist' as Sort, label: '離我最近' }] : [])]} value={sort} onChange={setSort} />
       </View>}
     </Card>
@@ -143,9 +146,11 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
   return (
     <View style={{ gap: 16 }}>
       {filters}
-      {kind === 'clouds' && <Text style={ds.small}>雲海只列高山景點的日出，條件成立的排在前面。雲海目前只有成立／不成立的判斷，還沒有機率。</Text>}
-      <Grid wide={wide} ratio={[7, 5]}>{kind === 'stars' ? [<StarRank date={d} area={area} onOpen={(x) => nav.openSpot(x.id, undefined, d)} />, <GradeLegend />] : [list, side]}</Grid>
-      {kind !== 'stars' && <HeatMatrix event={kind === 'sunrise' || kind === 'clouds' ? 'sunrise' : 'sunset'} onOpen={(x, f) => nav.openSpot(x.id, f.event, f.date)} />}
+      <Grid wide={wide} ratio={[7, 5]}>{VIEW_KIND[kind]
+        ? [<ViewRank mode={VIEW_KIND[kind]!} date={d} area={area} onOpen={(x) => nav.openSpot(x.id, undefined, d)} />,
+           kind === 'stars' || kind === 'meteor' ? <MeteorCard onOpen={(x, dd) => nav.openSpot(x.id, undefined, dd)} /> : <GradeLegend />]
+        : [list, side]}</Grid>
+      {!VIEW_KIND[kind] && <HeatMatrix event={kind === 'sunrise' ? 'sunrise' : 'sunset'} onOpen={(x, f) => nav.openSpot(x.id, f.event, f.date)} />}
     </View>
   );
 }
@@ -330,7 +335,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
             <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
           </Pressable>
         ))}
-        <Text style={ds.small}>天際 Skyline v0.5.1</Text>
+        <Text style={ds.small}>天際 Skyline v0.6.0</Text>
       </Card>
     </>
   );
@@ -427,6 +432,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   const hitrate = x.id === MY_ID ? null : <HitRateCard x={x} />;
   const drive = x.id === MY_ID ? null : <DriveCard x={x} f={f} />;
   const nowcast = f.date === today ? <NowcastCard x={x} f={f} /> : null;
+  const live = <LiveCamCard x={x} />;
   const push = x.id === MY_ID ? null : <PushCard spot={x} />;
   const shareRow = <ShareRow x={x} f={f} />;
   const history = (
@@ -436,7 +442,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
     </Card>
   );
   if (wide) {
-    const left = <>{hero}{evChips}{actions}{shareRow}{summary}{probs}{drive}{nowcast}{risk}{shoot}</>;
+    const left = <>{hero}{evChips}{actions}{shareRow}{live}{summary}{probs}{drive}{nowcast}{risk}{shoot}</>;
     const right = <>{trend}{light}{night}{hitrate}{cond}{path}{push}{history}</>;
     return <Grid wide ratio={[6, 5]}>{[left, right]}</Grid>;
   }
@@ -452,7 +458,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
       {hero}
       {evChips}
       <Segment items={tabs.map((t) => ({ ...t, color: T.sunset }))} value={tabSel} onChange={setTab} />
-      {tabSel === 'today' && <>{probs}{summary}{drive}{nowcast}{risk}{cond}</>}
+      {tabSel === 'today' && <>{live}{probs}{summary}{drive}{nowcast}{risk}{cond}</>}
       {tabSel === 'trend' && <>{trend}{hitrate}{path}{push}</>}
       {tabSel === 'shoot' && <>{light}{shoot}</>}
       {tabSel === 'night' && night}
@@ -481,7 +487,8 @@ function ShootTips({ f, x }: { f: Forecast; x: Spot }) {
     { icon: 'compass-outline', title: '拍攝方向', text: `太陽位在方位 ${f.azimuth}°，大約是${dir}方，鏡頭朝這個方向。` },
     { icon: 'color-palette-outline', title: '預期色調', text: `${f.palette}。${f.clouds.high > f.clouds.mid ? '高雲較多，容易出現粉紫色。' : f.clouds.mid >= 20 ? '中雲較多，容易出現橘紅色。' : '雲量少，多半是乾淨的漸層。'}` },
   ];
-  if (isMountain(x)) items.push({ icon: 'layers-outline', title: '雲海', text: f.sea_of_clouds ? '腳下低雲夠厚，條件成立，可以準備廣角拍雲海。' : '低雲不足或可能起霧，雲海條件不成立。' });
+  if (f.sea_score != null) items.push({ icon: 'layers-outline', title: '雲海', text: `雲海指數 ${f.sea_score}（${seaGrade(f.sea_score)}）。${f.sea_score >= 45 ? '腳下低雲夠厚，可以準備廣角與長焦拍雲海、雲瀑。' : '低雲不足、上方有雲或山頂可能在雲裡。'}` });
+  else if (isMountain(x)) items.push({ icon: 'layers-outline', title: '雲海', text: f.sea_of_clouds ? '腳下低雲夠厚，條件成立，可以準備廣角拍雲海。' : '低雲不足或可能起霧，雲海條件不成立。' });
   if (f.fog) items.push({ icon: 'water-outline', title: '起霧', text: '清晨可能起霧，前景能見度會變低。' });
   if (f.p_blocked != null && f.p_blocked >= 50) items.push({ icon: 'cloud-outline', title: '被雲遮住的風險', text: `有 ${f.p_blocked}% 的系集成員算出光線會被遠方低雲擋住，出發前再看一次預測。` });
   return (
