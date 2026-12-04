@@ -1,12 +1,453 @@
 [
-  {"id": "tamsui", "name": "淡水漁人碼頭", "region": "新北", "lat": 25.1834, "lon": 121.4104, "elev": 5, "events": ["sunset"], "type": "海岸"},
-  {"id": "gaomei", "name": "高美濕地", "region": "台中", "lat": 24.3117, "lon": 120.5497, "elev": 2, "events": ["sunset"], "type": "濕地"},
-  {"id": "beimen", "name": "北門井仔腳鹽田", "region": "台南", "lat": 23.2840, "lon": 120.1130, "elev": 2, "events": ["sunset"], "type": "鹽田"},
-  {"id": "sizihwan", "name": "西子灣", "region": "高雄", "lat": 22.6265, "lon": 120.2635, "elev": 5, "events": ["sunset"], "type": "海岸"},
-  {"id": "xiyu", "name": "澎湖西嶼", "region": "澎湖", "lat": 23.5850, "lon": 119.4700, "elev": 20, "events": ["sunset", "sunrise"], "type": "離島"},
-  {"id": "bitou", "name": "鼻頭角", "region": "新北", "lat": 25.1230, "lon": 121.9190, "elev": 60, "events": ["sunrise"], "type": "海岸"},
-  {"id": "qixingtan", "name": "七星潭", "region": "花蓮", "lat": 24.0288, "lon": 121.6278, "elev": 5, "events": ["sunrise"], "type": "海岸"},
-  {"id": "sanxiantai", "name": "三仙台", "region": "台東", "lat": 23.1238, "lon": 121.4113, "elev": 5, "events": ["sunrise"], "type": "海岸"},
-  {"id": "hehuan", "name": "合歡山", "region": "南投", "lat": 24.1370, "lon": 121.2710, "elev": 3200, "events": ["sunrise", "sunset"], "type": "高山"},
-  {"id": "alishan", "name": "阿里山祝山", "region": "嘉義", "lat": 23.5100, "lon": 120.8100, "elev": 2450, "events": ["sunrise"], "type": "高山"}
+ {
+  "id": "tamsui",
+  "name": "淡水漁人碼頭",
+  "region": "新北",
+  "lat": 25.1834,
+  "lon": 121.4104,
+  "elev": 5,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "gaomei",
+  "name": "高美濕地",
+  "region": "台中",
+  "lat": 24.3117,
+  "lon": 120.5497,
+  "elev": 2,
+  "events": [
+   "sunset"
+  ],
+  "type": "濕地"
+ },
+ {
+  "id": "beimen",
+  "name": "北門井仔腳鹽田",
+  "region": "台南",
+  "lat": 23.284,
+  "lon": 120.113,
+  "elev": 2,
+  "events": [
+   "sunset"
+  ],
+  "type": "鹽田"
+ },
+ {
+  "id": "sizihwan",
+  "name": "西子灣",
+  "region": "高雄",
+  "lat": 22.6265,
+  "lon": 120.2635,
+  "elev": 5,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "xiyu",
+  "name": "澎湖西嶼",
+  "region": "澎湖",
+  "lat": 23.585,
+  "lon": 119.47,
+  "elev": 20,
+  "events": [
+   "sunset",
+   "sunrise"
+  ],
+  "type": "離島"
+ },
+ {
+  "id": "bitou",
+  "name": "鼻頭角",
+  "region": "新北",
+  "lat": 25.123,
+  "lon": 121.919,
+  "elev": 60,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "qixingtan",
+  "name": "七星潭",
+  "region": "花蓮",
+  "lat": 24.0288,
+  "lon": 121.6278,
+  "elev": 5,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "sanxiantai",
+  "name": "三仙台",
+  "region": "台東",
+  "lat": 23.1238,
+  "lon": 121.4113,
+  "elev": 5,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "hehuan",
+  "name": "合歡山",
+  "region": "南投",
+  "lat": 24.137,
+  "lon": 121.271,
+  "elev": 3200,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "高山"
+ },
+ {
+  "id": "alishan",
+  "name": "阿里山祝山",
+  "region": "嘉義",
+  "lat": 23.51,
+  "lon": 120.81,
+  "elev": 2450,
+  "events": [
+   "sunrise"
+  ],
+  "type": "高山"
+ },
+ {
+  "id": "fuguijiao",
+  "name": "富貴角燈塔",
+  "region": "新北",
+  "lat": 25.2977,
+  "lon": 121.5355,
+  "elev": 30,
+  "events": [
+   "sunset",
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "guanyinshan",
+  "name": "觀音山硬漢嶺",
+  "region": "新北",
+  "lat": 25.1356,
+  "lon": 121.4296,
+  "elev": 616,
+  "events": [
+   "sunset"
+  ],
+  "type": "山景"
+ },
+ {
+  "id": "xiangshan",
+  "name": "象山",
+  "region": "台北",
+  "lat": 25.0275,
+  "lon": 121.5763,
+  "elev": 183,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市"
+ },
+ {
+  "id": "qixingshan",
+  "name": "七星山主峰",
+  "region": "台北",
+  "lat": 25.1693,
+  "lon": 121.5537,
+  "elev": 1120,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "山景"
+ },
+ {
+  "id": "jiufen",
+  "name": "九份",
+  "region": "新北",
+  "lat": 25.1092,
+  "lon": 121.8448,
+  "elev": 300,
+  "events": [
+   "sunset"
+  ],
+  "type": "山城"
+ },
+ {
+  "id": "heping",
+  "name": "和平島",
+  "region": "基隆",
+  "lat": 25.1608,
+  "lon": 121.7633,
+  "elev": 10,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "sandiaojiao",
+  "name": "三貂角燈塔",
+  "region": "新北",
+  "lat": 25.0067,
+  "lon": 122.0007,
+  "elev": 100,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "waiao",
+  "name": "外澳海灘",
+  "region": "宜蘭",
+  "lat": 24.8693,
+  "lon": 121.8379,
+  "elev": 5,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "taipingshan",
+  "name": "太平山",
+  "region": "宜蘭",
+  "lat": 24.4968,
+  "lon": 121.5354,
+  "elev": 1950,
+  "events": [
+   "sunrise"
+  ],
+  "type": "高山"
+ },
+ {
+  "id": "yongan",
+  "name": "永安漁港",
+  "region": "桃園",
+  "lat": 24.9887,
+  "lon": 121.0122,
+  "elev": 5,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "nanliao",
+  "name": "南寮漁港",
+  "region": "新竹",
+  "lat": 24.8483,
+  "lon": 120.9246,
+  "elev": 5,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "wanggaoliao",
+  "name": "望高寮",
+  "region": "台中",
+  "lat": 24.1311,
+  "lon": 120.5847,
+  "elev": 300,
+  "events": [
+   "sunset"
+  ],
+  "type": "城市"
+ },
+ {
+  "id": "qingjing",
+  "name": "清境農場",
+  "region": "南投",
+  "lat": 24.0577,
+  "lon": 121.1616,
+  "elev": 1750,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "高山"
+ },
+ {
+  "id": "sunmoonlake",
+  "name": "日月潭",
+  "region": "南投",
+  "lat": 23.865,
+  "lon": 120.9139,
+  "elev": 750,
+  "events": [
+   "sunrise"
+  ],
+  "type": "湖泊"
+ },
+ {
+  "id": "tataka",
+  "name": "玉山塔塔加",
+  "region": "南投",
+  "lat": 23.4705,
+  "lon": 120.8892,
+  "elev": 2610,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "高山"
+ },
+ {
+  "id": "wanggong",
+  "name": "王功漁港",
+  "region": "彰化",
+  "lat": 23.9655,
+  "lon": 120.3285,
+  "elev": 3,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "dongshi",
+  "name": "東石漁人碼頭",
+  "region": "嘉義",
+  "lat": 23.4555,
+  "lon": 120.1405,
+  "elev": 3,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "yuguang",
+  "name": "漁光島",
+  "region": "台南",
+  "lat": 22.9806,
+  "lon": 120.1603,
+  "elev": 3,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "xiaoliuqiu",
+  "name": "小琉球",
+  "region": "屏東",
+  "lat": 22.342,
+  "lon": 120.362,
+  "elev": 10,
+  "events": [
+   "sunset"
+  ],
+  "type": "離島"
+ },
+ {
+  "id": "guanshan",
+  "name": "墾丁關山",
+  "region": "屏東",
+  "lat": 21.9536,
+  "lon": 120.7215,
+  "elev": 150,
+  "events": [
+   "sunset"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "longpan",
+  "name": "龍磐公園",
+  "region": "屏東",
+  "lat": 21.9337,
+  "lon": 120.849,
+  "elev": 60,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "taimali",
+  "name": "太麻里",
+  "region": "台東",
+  "lat": 22.6155,
+  "lon": 121.006,
+  "elev": 10,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "jialulan",
+  "name": "加路蘭",
+  "region": "台東",
+  "lat": 22.8075,
+  "lon": 121.195,
+  "elev": 10,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "lyudao",
+  "name": "綠島",
+  "region": "綠島",
+  "lat": 22.6627,
+  "lon": 121.49,
+  "elev": 20,
+  "events": [
+   "sunrise",
+   "sunset"
+  ],
+  "type": "離島"
+ },
+ {
+  "id": "shitiping",
+  "name": "石梯坪",
+  "region": "花蓮",
+  "lat": 23.4876,
+  "lon": 121.5116,
+  "elev": 10,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "qingshui",
+  "name": "清水斷崖",
+  "region": "花蓮",
+  "lat": 24.2125,
+  "lon": 121.6649,
+  "elev": 100,
+  "events": [
+   "sunrise"
+  ],
+  "type": "海岸"
+ },
+ {
+  "id": "kuibishan",
+  "name": "奎壁山",
+  "region": "澎湖",
+  "lat": 23.6031,
+  "lon": 119.6628,
+  "elev": 5,
+  "events": [
+   "sunrise"
+  ],
+  "type": "離島"
+ }
 ]

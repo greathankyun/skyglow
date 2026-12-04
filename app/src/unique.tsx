@@ -88,7 +88,7 @@ export function NightCard({ x, date }: { x: Spot; date: string }) {
       <Text style={ds.small}>上排：總雲量；柱子與數字：星空分數（0–100）；下排：時刻。</Text>
       <View style={{ gap: 6, marginTop: 10 }}>
         <Text style={ds.body}>星空：{bs?.star ? `${bs.h}:00 最好，${bs.star} 分（${starGrade(bs.star)}），雲量 ${bs.cloud}%` : '整晚雲太多或天色不夠暗，不適合看星星'}。{L.moon.name}，亮面 {Math.round(L.moon.fraction * 100)}%。</Text>
-        <Text style={ds.body}>夜景：{bv?.view != null ? `${bv.h}:00 低雲最少（${bv.low}%）` : '資料不足'}{hs[0]?.temp != null ? `，傍晚氣溫約 ${hs[0].temp}°C` : ''}。</Text>
+        <Text style={ds.body}>夜景：{bv?.view != null ? `${bv.h}:00 低雲最少（${bv.low}%）` : '整晚低雲偏多'}{hs[0]?.temp != null ? `，傍晚氣溫約 ${hs[0].temp}°C` : ''}。</Text>
       </View>
       <Text style={[ds.small, { color: T.dim, marginTop: 8 }]}>星空分數＝天色暗度 ×（1−雲量）× 月光扣分；夜景通透度＝100−低雲量。雲量來自 ECMWF 逐時預報，暗度與月亮由裝置計算。光害沒有算進去。</Text>
     </Card>

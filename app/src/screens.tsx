@@ -330,7 +330,7 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
             <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
           </Pressable>
         ))}
-        <Text style={ds.small}>天際 Skyline v0.5.0</Text>
+        <Text style={ds.small}>天際 Skyline v0.5.1</Text>
       </Card>
     </>
   );

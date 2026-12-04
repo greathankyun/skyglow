@@ -76,7 +76,7 @@ export function Conditions({ f }: { f: Forecast }) {
       <Meter icon="cloud-outline" label="本地低雲" value={f.clouds.low} display={`${f.clouds.low}%`} color={T.muted} />
       <Meter icon="navigate-outline" label="光路低雲" value={f.clouds.path_low} display={`${f.clouds.path_low}%`} color={f.clouds.path_low >= 60 ? T.sunset : T.quality} />
       <View style={st.condGrid}>
-        <Cond icon="eye-outline" label="能見度" value={f.visibility_km == null ? '資料不足' : `${f.visibility_km} km`} />
+        {f.visibility_km != null && <Cond icon="eye-outline" label="能見度" value={`${f.visibility_km} km`} />}
         <Cond icon="leaf-outline" label="氣膠 AOD" value={f.aod.toFixed(2)} />
         <Cond icon="water-outline" label="濕度" value={`${f.rh}%`} />
         <Cond icon="speedometer-outline" label="PM2.5" value={f.pm25 == null ? '—' : `${f.pm25}`} />

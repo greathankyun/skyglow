@@ -13,6 +13,14 @@ import type { Nav } from './screens';
 
 export type Size = 'xl' | 'lg' | 'md' | 'sm';
 type Ev = 'sunrise' | 'sunset';
+/** 資料還沒到（載入中）、載入失敗、或真的沒有：三種情況分開顯示，不要一律寫「資料不足」 */
+type Load = { loading: boolean; err: string | null; retry?: () => void };
+function Missing({ load, empty }: { load: Load; empty: string }) {
+  if (load.loading) return <StateCard kind="loading" text="載入預測中…" />;
+  // 錯誤訊息與重試鈕已在頁首顯示一次，卡片內只簡短說明，避免整頁重複
+  if (load.err) return <Text style={[ds.body, { color: T.dim }]}>暫時取不到資料，可按上方「重試」。</Text>;
+  return <Text style={[ds.body, { color: T.dim }]}>{empty}</Text>;
+}
 
 /** 依日期取各景點某事件的排行（已過的排在後面） */
 export function useDayRanking(date: string, event?: Ev) {
@@ -23,7 +31,7 @@ export function useDayRanking(date: string, event?: Ev) {
     .sort((a, b) => Number(isPast(a.f, now)) - Number(isPast(b.f, now)) || b.f.score - a.f.score), [spots, date, event, now]);
 }
 
-function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast; event: Ev; spot: Spot | null; today: string; past?: boolean; onPress?: () => void; tall?: boolean }) {
+function SunCard({ f, event, spot, today, past, onPress, tall, load }: { load: Load; f?: Forecast; event: Ev; spot: Spot | null; today: string; past?: boolean; onPress?: () => void; tall?: boolean }) {
   const { now } = useApp();
   const c = evColor(event);
   const label = event === 'sunrise' ? '日出預測' : '夕陽預測';
@@ -34,7 +42,11 @@ function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast;
           <Icon name={evIcon(event)} size={26} color={c} />
           <Text style={st.sunLbl}>{label}</Text>
         </View>
-        <Text style={[ds.body, { marginTop: 10 }]}>{spot && !spot.events.includes(event) ? `${spot.name}不在${evName(event)}觀賞方向，沒有這項預測。` : '資料不足'}</Text>
+        <View style={{ marginTop: 10 }}>
+          {spot && !spot.events.includes(event)
+            ? <Text style={ds.body}>{`${spot.name}不在${evName(event)}觀賞方向，沒有這項預測。`}</Text>
+            : <Missing load={load} empty={`這一天還沒有${evName(event)}預測，可以換一天看看。`} />}
+        </View>
       </Card>
     );
   }
@@ -65,12 +77,12 @@ function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast;
   );
 }
 
-function BestCard({ rise, set, onOpen, title }: { rise?: Forecast; set?: Forecast; onOpen: (f: Forecast) => void; title: string }) {
+function BestCard({ rise, set, onOpen, title, load }: { load: Load; rise?: Forecast; set?: Forecast; onOpen: (f: Forecast) => void; title: string }) {
   const best = [rise, set].filter(Boolean).sort((a, b) => b!.score - a!.score)[0];
   return (
     <Card style={{ flex: 1, minHeight: 176 }}>
       <CardHead icon="speedometer-outline" title={title} />
-      {!best ? <Text style={ds.body}>資料不足</Text> : (
+      {!best ? <Missing load={load} empty="這一天還沒有預測分數。" /> : (
         <Pressable onPress={() => onOpen(best)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <ScoreRing score={best.score} size={112} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -84,20 +96,22 @@ function BestCard({ rise, set, onOpen, title }: { rise?: Forecast; set?: Forecas
   );
 }
 
-function ProbCard({ f, spot }: { f?: Forecast; spot: Spot | null }) {
+function ProbCard({ f, spot, load }: { f?: Forecast; spot: Spot | null; load: Load }) {
   const mountain = spot ? isMountain(spot) : false;
-  const tiles: { icon: IconName; label: string; v: string; color: string }[] = f ? [
-    { icon: 'star-outline', label: '很美機率', v: f.p_good == null ? '資料不足' : `${f.p_good}%`, color: T.sunrise },
-    { icon: 'flame-outline', label: '火燒雲機率', v: f.p_fire == null ? '資料不足' : `${f.p_fire}%`, color: T.sunset },
+  // 系集資料暫缺時該格不顯示，而不是寫「資料不足」
+  const tiles = (f ? [
+    f.p_good != null && { icon: 'star-outline', label: '很美機率', v: `${f.p_good}%`, color: T.sunrise },
+    f.p_fire != null && { icon: 'flame-outline', label: '火燒雲機率', v: `${f.p_fire}%`, color: T.sunset },
     mountain
       ? { icon: 'layers-outline', label: '雲海', v: f.sea_of_clouds ? '條件成立' : '條件不足', color: T.quality }
-      : { icon: 'cloud-outline', label: '被雲遮住', v: f.p_blocked == null ? '資料不足' : `${f.p_blocked}%`, color: T.muted },
-  ] : [];
+      : f.p_blocked != null && { icon: 'cloud-outline', label: '被雲遮住', v: `${f.p_blocked}%`, color: T.muted },
+  ] : []).filter(Boolean) as { icon: IconName; label: string; v: string; color: string }[];
   return (
     <Card style={{ flex: 1 }}>
       <CardHead icon="star" title={f ? `${evName(f.event)}觀賞機率` : '觀賞機率'} />
-      {!f ? <Text style={ds.body}>資料不足</Text> : (
+      {!f ? <Missing load={load} empty="這一天還沒有觀賞機率。" /> : (
         <>
+          {tiles.length === 0 ? <Text style={[ds.body, { color: T.dim }]}>機率要等系集預報更新後才算得出來，分數仍可參考。</Text> :
           <View style={st.probRow}>
             {tiles.map((t, i) => (
               <View key={t.label} style={[st.prob, i > 0 && st.probSep]}>
@@ -106,7 +120,7 @@ function ProbCard({ f, spot }: { f?: Forecast; spot: Spot | null }) {
                 <Text style={[st.probVal, t.v.length > 4 && { fontSize: 17 }]}>{t.v}</Text>
               </View>
             ))}
-          </View>
+          </View>}
           <Text style={[ds.small, { color: T.dim, marginTop: 10 }]}>
             {f.members ? `ECMWF ${f.members} 個系集成員` : '系集資料暫缺'}{f.range[0] != null ? `，分數可能範圍 ${f.range[0]}–${f.range[1]}` : ''}{mountain ? '。雲海目前只有成立判斷，沒有機率' : ''}
           </Text>
@@ -116,17 +130,17 @@ function ProbCard({ f, spot }: { f?: Forecast; spot: Spot | null }) {
   );
 }
 
-function CondCard({ f }: { f?: Forecast }) {
+function CondCard({ f, load }: { f?: Forecast; load: Load }) {
   return (
     <Card style={{ flex: 1 }}>
       <CardHead icon="cloudy" title="氣象條件分析" />
-      {!f ? <Text style={ds.body}>資料不足</Text> : (
+      {!f ? <Missing load={load} empty="這一天還沒有氣象資料。" /> : (
         <View style={{ gap: 2 }}>
           <Meter icon="cloudy-outline" label="高雲" value={f.clouds.high} display={`${f.clouds.high}%`} color={T.accent} />
           <Meter icon="cloud-outline" label="中雲" value={f.clouds.mid} display={`${f.clouds.mid}%`} color={T.accent} />
           <Meter icon="cloud-outline" label="本地低雲" value={f.clouds.low} display={`${f.clouds.low}%`} color={T.muted} />
           <Meter icon="navigate-outline" label="光路低雲" value={f.clouds.path_low} display={`${f.clouds.path_low}%`} color={f.clouds.path_low >= 60 ? T.danger : T.quality} />
-          <Meter icon="eye-outline" label="能見度" value={f.visibility_km == null ? 0 : Math.min(100, f.visibility_km * 2)} display={f.visibility_km == null ? '資料不足' : `${f.visibility_km} km`} color={T.quality} />
+          {f.visibility_km != null && <Meter icon="eye-outline" label="能見度" value={Math.min(100, f.visibility_km * 2)} display={`${f.visibility_km} km`} color={T.quality} />}
           <Meter icon="leaf-outline" label="空氣 AOD" value={Math.min(100, f.aod * 125)} display={`${f.aod.toFixed(2)}${f.pm25 != null ? ` · PM2.5 ${f.pm25}` : ''}`} color={f.aod >= 0.4 ? T.danger : f.aod <= 0.2 ? T.quality : T.sunrise} />
           <Meter icon="water-outline" label="濕度" value={f.rh} display={`${f.rh}%`} color={T.muted} />
           {f.temp != null && <Meter icon="thermometer-outline" label="氣溫" value={Math.max(0, Math.min(100, (f.temp + 5) * 2.5))} display={`${f.temp}°C`} color={T.sunrise} />}
@@ -137,7 +151,7 @@ function CondCard({ f }: { f?: Forecast }) {
   );
 }
 
-function TrendCard({ spot, today, onOpen }: { spot: Spot | null; today: string; onOpen: (f: Forecast) => void }) {
+function TrendCard({ spot, today, onOpen, load }: { load: Load; spot: Spot | null; today: string; onOpen: (f: Forecast) => void }) {
   const evs = (spot?.events ?? ['sunset', 'sunrise']) as Ev[];
   const [ev, setEv] = useState<Ev>(evs.includes('sunset') ? 'sunset' : evs[0]);
   const e = evs.includes(ev) ? ev : evs[0];
@@ -147,7 +161,7 @@ function TrendCard({ spot, today, onOpen }: { spot: Spot | null; today: string; 
       <CardHead icon="bar-chart" title={fs.length ? `未來 ${fs.length} 日預測趨勢` : "預測趨勢"} right={evs.length > 1 ? (
         <Segment items={[{ key: 'sunset' as Ev, label: '夕陽', color: T.sunset }, { key: 'sunrise' as Ev, label: '日出', color: T.sunrise }]} value={e} onChange={setEv} />
       ) : undefined} />
-      {fs.length === 0 ? <Text style={ds.body}>資料不足</Text> : <TrendLine fs={fs} today={today} onOpen={onOpen} />}
+      {fs.length === 0 ? <Missing load={load} empty="目前沒有這個地點的趨勢資料。" /> : <TrendLine fs={fs} today={today} onOpen={onOpen} />}
     </Card>
   );
 }
@@ -170,11 +184,12 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
 
   const loading = !spot && (app.place === MY_ID ? !my.err : !sp.err);
   const errorTxt = !spot ? (app.place === MY_ID ? my.err : sp.err) : null;
+  const load: Load = { loading: loading || (app.place === MY_ID && my.busy && !spot), err: errorTxt ?? null, retry: app.place === MY_ID ? my.reload : sp.reload };
 
-  const sunrise = <SunCard f={rise} event="sunrise" spot={spot} today={today} past={!!rise && isPast(rise, now)} onPress={rise ? () => open(rise) : undefined} tall={size === 'xl'} />;
-  const sunset = <SunCard f={set} event="sunset" spot={spot} today={today} past={!!set && isPast(set, now)} onPress={set ? () => open(set) : undefined} tall={size === 'xl'} />;
-  const best = <BestCard rise={rise} set={set} onOpen={open} title={`${dayLabel(date, today, false)}最高分`} />;
-  const prob = <ProbCard f={focus} spot={spot} />;
+  const sunrise = <SunCard f={rise} event="sunrise" spot={spot} today={today} past={!!rise && isPast(rise, now)} onPress={rise ? () => open(rise) : undefined} tall={size === 'xl'} load={load} />;
+  const sunset = <SunCard f={set} event="sunset" spot={spot} today={today} past={!!set && isPast(set, now)} onPress={set ? () => open(set) : undefined} tall={size === 'xl'} load={load} />;
+  const best = <BestCard rise={rise} set={set} onOpen={open} title={`${dayLabel(date, today, false)}最高分`} load={load} />;
+  const prob = <ProbCard f={focus} spot={spot} load={load} />;
   const reco = (
     <Card style={{ flex: 1.7 }}>
       <CardHead icon="trophy" title={`${dayLabel(date, today, false)}推薦景點`} extra="Top 3" right={<LinkBtn label="查看排行" onPress={() => nav.go({ tab: 'rank' })} />} />
@@ -192,8 +207,8 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
       <Text style={[ds.small, { color: T.dim, marginTop: 8 }]}>數字為{dayLabel(date, today, false)}各景點最高分，點標記看詳細</Text>
     </Card>
   );
-  const cond = <CondCard f={focus} />;
-  const trend = <TrendCard key={spot?.id} spot={spot} today={today} onOpen={open} />;
+  const cond = <CondCard f={focus} load={load} />;
+  const trend = <TrendCard key={spot?.id} spot={spot} today={today} onOpen={open} load={load} />;
   const rank = (
     <Card style={{ flex: 1.25 }}>
       <CardHead icon="podium" title="景點排行" extra={`${dayLabel(date, today, false)} · ${evName(rankEv)}`} right={<LinkBtn label="查看全部" onPress={() => nav.go({ tab: 'rank' })} />} />
