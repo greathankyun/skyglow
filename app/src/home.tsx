@@ -142,7 +142,7 @@ function TrendCard({ spot, today, onOpen }: { spot: Spot | null; today: string; 
   const fs = (spot?.forecasts ?? []).filter((f) => f.event === e).sort((a, b) => a.date.localeCompare(b.date));
   return (
     <Card style={{ flex: 1.45 }}>
-      <CardHead icon="bar-chart" title={`未來 ${fs.length || 5} 日預測趨勢`} right={evs.length > 1 ? (
+      <CardHead icon="bar-chart" title={fs.length ? `未來 ${fs.length} 日預測趨勢` : "預測趨勢"} right={evs.length > 1 ? (
         <Segment items={[{ key: 'sunset' as Ev, label: '夕陽', color: T.sunset }, { key: 'sunrise' as Ev, label: '日出', color: T.sunrise }]} value={e} onChange={setEv} />
       ) : undefined} />
       {fs.length === 0 ? <Text style={ds.body}>資料不足</Text> : <TrendLine fs={fs} today={today} onOpen={onOpen} />}

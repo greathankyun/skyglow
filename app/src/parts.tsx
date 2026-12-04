@@ -127,7 +127,7 @@ export function SpotRow({ rank, x, f, today, onPress, fav, compact }: { rank?: n
   );
 }
 
-/** 5 日趨勢柱狀圖（同一事件） */
+/** 多日趨勢柱狀圖（同一事件） */
 export function TrendChart({ fs, today, selected, onSelect }: { fs: Forecast[]; today: string; selected?: string; onSelect?: (d: string) => void }) {
   const [W, setW] = useState(320);
   const H = 170, top = 22, bottom = 36, n = Math.max(1, fs.length);
