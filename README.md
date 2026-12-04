@@ -4,6 +4,30 @@
 
 - 完整規劃書：[`docs/plan.html`](docs/plan.html)（線上版：https://claude.ai/artifact/4kxtecH3QpNBzWr4WWiQPx）
 - Phase 0 預測看板：https://claude.ai/artifact/PuJ8Tb2CDbZmr55Ybf5qd8
+- **網頁版 App（PWA）**：https://greathankyun.github.io/skyglow/
+- **Android 安裝檔**：[Releases → android-latest](https://github.com/greathankyun/skyglow/releases/tag/android-latest) 下載 `SkyGlow.apk`
+
+## App（`app/`）
+
+Expo（React Native）專案，同一份程式碼產出 PWA 與 Android／iOS app。
+
+- **今天**：依目前位置，在手機上直接向 Open-Meteo 取資料並計算未來 5 天日出夕陽（`src/lib/model.ts`，與 `phase0/predict.py` 同一套規則）
+- **景點**：讀取 GitHub Pages 上每 6 小時更新的 `data.json`，10 個景點 × 5 天排行，點進去看光路低雲剖面與原因
+- **說明**：數字怎麼解讀
+
+```bash
+cd app
+npm install
+npx expo start          # 手機裝 Expo Go 掃 QR code 即可預覽
+npx expo export --platform web && node scripts/pwa.mjs   # 產生 PWA 到 app/dist
+```
+
+### 自動化（`.github/workflows/`）
+
+- `pages.yml`：推到 main 或每 6 小時，建置 PWA、跑 `phase0/predict.py` 產生 `data.json`，部署到 GitHub Pages
+- `android.yml`：app 程式有變動時打包 Android APK，發布到 `android-latest` release
+
+iOS 版需要 Apple 開發者帳號（每年 US$99）才能上架；在那之前 iPhone 請用 Safari 開網頁版，按「分享 → 加入主畫面」。
 
 ## Phase 0 原型（`phase0/`）
 

@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "天際 SkyGlow",
+    "slug": "skyglow",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F0E18",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F0E18"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.skyglow.tw",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "用你的位置預測附近的日出與夕陽。"
+      }
+    },
+    "android": {
+      "package": "app.skyglow.tw",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#1F2257",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      },
+      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "天際 SkyGlow",
+      "shortName": "SkyGlow",
+      "themeColor": "#1F2257",
+      "backgroundColor": "#0F0E18"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "用你的位置預測附近的日出與夕陽。"
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/skyglow"
+    }
+  }
+}

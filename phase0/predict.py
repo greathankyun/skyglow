@@ -193,7 +193,8 @@ def run():
                 low, mid, hi = g("cloud_cover_low"), g("cloud_cover_mid"), g("cloud_cover_high")
                 if low is None:
                     continue
-                path_low = sum(w * (at(p["cloud_cover_low"], p["time"], t) or 0) for w, p in zip(PATH_W, pathd))
+                profile = [at(p["cloud_cover_low"], p["time"], t) or 0 for p in pathd]
+                path_low = sum(w * v for w, v in zip(PATH_W, profile))
                 rh = g("relative_humidity_2m") or 70
                 tdd = (g("temperature_2m") or 20) - (g("dew_point_2m") or 15)
                 wind = g("wind_speed_10m") or 10
@@ -247,6 +248,7 @@ def run():
                     "range": [None if p10 is None else round(p10), None if p90 is None else round(p90)],
                     "members": n,
                     "clouds": {"high": round(hi), "mid": round(mid), "low": round(low), "path_low": round(path_low)},
+                    "path_profile": [round(v) for v in profile],
                     "aod": round(aod, 2), "pm25": None if pm is None else round(pm), "rh": round(rh),
                     "visibility_km": None if vis is None else round(vis / 1000, 1),
                     "sub": {k: round(v, 2) for k, v in sub.items()},

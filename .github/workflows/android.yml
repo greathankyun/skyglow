@@ -1,0 +1,60 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Generate native Android project
+        working-directory: app
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          CI: "1"
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+      - name: Build release APK
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp app/android/app/build/outputs/apk/release/app-release.apk out/SkyGlow.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyGlow-apk
+          path: out/SkyGlow.apk
+      - name: Publish to the "android-latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: 天際 SkyGlow Android（最新版）
+          body: |
+            最新的 Android 安裝檔，每次 app 程式更新後自動重新打包。
+            下載 SkyGlow.apk 後在手機上開啟安裝（需允許「安裝不明來源的應用程式」）。
+            Commit: ${{ github.sha }}
+          files: out/SkyGlow.apk
+          make_latest: true
