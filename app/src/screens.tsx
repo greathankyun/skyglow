@@ -8,6 +8,7 @@ import {
   T, ds, Card, SectionTitle, GradePill, Score, Chip, ChipRow, SkyScene, Button, Pending, Empty, Icon, H1,
   evColor, evName, gradeColor, dayLabel, sceneFor, spotImage,
 } from './theme';
+import { PHOTOS } from './photos';
 import { SmartMap } from './map';
 import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
 
@@ -275,7 +276,7 @@ const HELP: [string, string][] = [
 ];
 
 export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
-  const { my, prefs, setPrefs, favs, sp } = useApp();
+  const { my, prefs, setPrefs, favs, sp, findSpot } = useApp();
   const left = (
     <>
       <Card style={{ gap: 14 }}>
@@ -318,7 +319,13 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
         <SectionTitle icon="server-outline" title="資料來源" />
         <Text style={ds.body}>Open-Meteo（ECMWF IFS 0.25°、ECMWF 51 成員系集、CAMS 空氣品質）。景點每 6 小時更新，你所在位置由裝置即時計算。</Text>
         {sp.data && <Text style={ds.small}>景點更新時間 {sp.data.generated_at.slice(0, 16).replace('T', ' ')} · 模型 {sp.data.model}</Text>}
-        <Text style={ds.small}>景觀圖片是示意插圖，不是景點實景照片；圖片上疊的色調與色條才是當天的預測色調。地圖底圖 © OpenStreetMap 貢獻者。</Text>
+        <Text style={ds.small}>標示「示意插圖」的景觀圖不是景點實景；圖片上疊的色調與色條才是當天的預測色調。地圖底圖 © OpenStreetMap 貢獻者。</Text>
+        <Text style={ds.small}>景點實景照片（Wikimedia Commons，點擊查看原圖與授權）：</Text>
+        {Object.entries(PHOTOS).map(([id, ph]) => (
+          <Pressable key={id} accessibilityRole="link" onPress={() => Linking.openURL(ph.page)}>
+            <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
+          </Pressable>
+        ))}
         <Text style={ds.small}>天際 Skyline v0.3.0</Text>
       </Card>
     </>
