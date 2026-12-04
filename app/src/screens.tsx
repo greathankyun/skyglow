@@ -336,6 +336,14 @@ export function Me({ nav, wide }: { nav: Nav; wide: boolean }) {
             <Text style={[ds.small, { color: T.accent }]}>{findSpot(id)?.name ?? id}：{ph.title} · {ph.artist} · {ph.license}</Text>
           </Pressable>
         ))}
+        <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://greathankyun.github.io/skyline/privacy.html')}>
+            <Text style={[ds.small, { color: T.accent }]}>隱私權政策</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://greathankyun.github.io/skyline/support.html')}>
+            <Text style={[ds.small, { color: T.accent }]}>支援與意見回報</Text>
+          </Pressable>
+        </View>
         <Text style={ds.small}>天際 Skyline v{APP_VERSION}</Text>
       </Card>
     </>
