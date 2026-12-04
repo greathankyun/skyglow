@@ -154,7 +154,7 @@ export function RecoCard({ rank, x, f, onPress, style }: { rank: number; x: Spot
 }
 
 /** 排行預覽列：前三名用獎牌圖示 */
-export function RankLine({ rank, x, f, onPress, fav, onFav, today }: { rank: number; x: Spot; f: Forecast; onPress: () => void; fav?: boolean; onFav?: () => void; today: string }) {
+export function RankLine({ rank, x, f, onPress, fav, onFav, today, note, badge }: { rank: number; x: Spot; f: Forecast; onPress: () => void; fav?: boolean; onFav?: () => void; today: string; note?: string; badge?: React.ReactNode }) {
   const medal = ['#F6BD77', '#C9D2E3', '#D9905E'][rank - 1];
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`第 ${rank} 名 ${x.name} ${evName(f.event)} ${f.score} 分 ${f.grade}`}
@@ -168,8 +168,9 @@ export function RankLine({ rank, x, f, onPress, fav, onFav, today }: { rank: num
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={st.rname} numberOfLines={1}>{x.name}</Text>
-        <Text style={ds.small} numberOfLines={1}>{x.region} · {dayLabel(f.date, today, false)}{evName(f.event)} {f.time}</Text>
+        <Text style={ds.small} numberOfLines={1}>{x.region} · {dayLabel(f.date, today, false)}{evName(f.event)} {f.time}{note ? ` · ${note}` : ''}</Text>
       </View>
+      {badge}
       <View style={{ alignItems: 'flex-end', gap: 3 }}>
         <Text style={[st.rscore, { color: gradeColor(f.score) }]}>{f.score}<Text style={{ fontSize: 11, color: T.muted }}> 分</Text></Text>
         <GradePill score={f.score} grade={f.grade} small />

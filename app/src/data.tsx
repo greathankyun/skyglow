@@ -106,7 +106,46 @@ function useStore() {
   const date = dateSel && dates.includes(dateSel) ? dateSel : dates[0] ?? today;
   const placeSpot = findSpot(place) ?? mySpot;
   const online = useOnline();
-  return { my, sp, spots, mySpot, findSpot, favs, toggleFav, prefs, setPrefs, now, today, refresh, place, setPlace, placeSpot, date, setDate, dates, online };
+  const delta = useDelta(sp.data);
+  /** 目前位置到景點的直線距離（公里）；沒有定位時為 null */
+  const distKm = useCallback((x: Spot) => (my.loc && my.loc.label !== DEFAULT_LOC.label ? haversine(my.loc.lat, my.loc.lon, x.lat, x.lon) : null), [my.loc]);
+  return { my, sp, spots, mySpot, findSpot, favs, toggleFav, prefs, setPrefs, now, today, refresh, place, setPlace, placeSpot, date, setDate, dates, online, delta, distKm };
+}
+
+export function haversine(a: number, b: number, c: number, d: number) {
+  const r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+type ScoreMap = Record<string, number>;
+const scoreKey = (id: string, date: string, ev: string) => `${id}|${date}|${ev}`;
+/**
+ * 預測變化：記住這台裝置上一次看到的景點預測版本，和最新一版比較分數差。
+ * 只在預測更新（generated_at 改變）時才換版本，資料都是真實的歷次預測。
+ */
+function useDelta(data: SpotsData | null) {
+  const [prev, setPrev] = useState<{ at: string; scores: ScoreMap } | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    (async () => {
+      const cur: ScoreMap = {};
+      for (const x of data.spots) for (const f of x.forecasts) cur[scoreKey(x.id, f.date, f.event)] = f.score;
+      const last = await kvGet<{ at: string; scores: ScoreMap } | null>('scores:last', null);
+      const before = await kvGet<{ at: string; scores: ScoreMap } | null>('scores:prev', null);
+      if (!last || last.at === data.generated_at) {
+        if (!last) kvSet('scores:last', { at: data.generated_at, scores: cur });
+        setPrev(before);
+      } else {
+        kvSet('scores:prev', last); kvSet('scores:last', { at: data.generated_at, scores: cur });
+        setPrev(last);
+      }
+    })();
+  }, [data?.generated_at]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useCallback((id: string, f: Forecast): { diff: number; since: string } | null => {
+    const v = prev?.scores[scoreKey(id, f.date, f.event)];
+    return v == null || !prev ? null : { diff: f.score - v, since: prev.at };
+  }, [prev]);
 }
 
 function useOnline() {

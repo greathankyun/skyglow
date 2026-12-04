@@ -2,7 +2,9 @@
 import type { MapPoint } from './map';
 import { gradeColor, T } from './theme';
 
-export type RealMapProps = { points: MapPoint[]; selected?: string; onSelect?: (id: string) => void; height: number; onFail?: () => void; compact?: boolean };
+/** 太陽方向線：從景點往太陽方位畫到 300 公里，dots 是模型取樣低雲的位置 */
+export type Ray = { from: [number, number]; to: [number, number]; dots: [number, number][]; color: string };
+export type RealMapProps = { points: MapPoint[]; selected?: string; onSelect?: (id: string) => void; height: number; onFail?: () => void; compact?: boolean; ray?: Ray };
 // OpenStreetMap 官方圖磚（免金鑰，需標示來源）；用 CSS 濾鏡轉成深色以配合介面
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const TILE_SUBDOMAINS = '';
