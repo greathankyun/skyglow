@@ -20,16 +20,17 @@ PATH_W = (.05, .15, .25, .25, .2, .1)
 R_EARTH = 6371.0
 
 
-def get(url, params, tries=4):
+def get(url, params, tries=6):
     q = urllib.parse.urlencode(params, safe=",")
     for i in range(tries):
         try:
             with urllib.request.urlopen(f"{url}?{q}", timeout=60) as r:
                 return json.load(r)
-        except Exception as e:  # network hiccup: back off and retry
+        except Exception as e:  # network hiccup or rate limit: back off and retry
             if i == tries - 1:
                 raise
-            time.sleep(2 ** i)
+            limited = getattr(e, "code", None) == 429
+            time.sleep((15 if limited else 2) * 2 ** i)
 
 
 def offset(lat, lon, az_deg, d_km):
@@ -291,91 +292,94 @@ def run():
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
     out_spots = []
     for sp in spots:
-        mountain = sp["elev"] >= 1500
-        # 1) 先抓景點本身的日出日落時刻
-        base = get("https://api.open-meteo.com/v1/forecast", {
-            "latitude": sp["lat"], "longitude": sp["lon"], "daily": "sunrise,sunset",
-            "timezone": TZ, "forecast_days": DAYS})
-        daily = base["daily"]
-        fcs = []
-        for ev in sp["events"]:
-            t0 = daily[ev][0]
-            t0_utc = dt.datetime.fromisoformat(t0) - dt.timedelta(hours=8)
-            az = solar_azimuth(sp["lat"], sp["lon"], t0_utc)
-            pts = [(sp["lat"], sp["lon"])] + [offset(sp["lat"], sp["lon"], az, d) for d in PATH_KM]
-            lats = ",".join(str(p[0]) for p in pts)
-            lons = ",".join(str(p[1]) for p in pts)
-            det = get("https://api.open-meteo.com/v1/forecast", {
-                "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
-                "elevation": ",".join([str(sp["elev"])] + ["nan"] * len(PATH_KM)),
-                "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,"
-                          "temperature_2m,dew_point_2m,precipitation,wind_speed_10m,visibility"})
-            ens = get("https://ensemble-api.open-meteo.com/v1/ensemble", {
-                "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
-                "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high"})
-            aq = get("https://air-quality-api.open-meteo.com/v1/air-quality", {
-                "latitude": sp["lat"], "longitude": sp["lon"], "timezone": TZ, "forecast_days": DAYS,
-                "hourly": "aerosol_optical_depth,pm2_5"})
-            loc, pathd = det[0]["hourly"], [d["hourly"] for d in det[1:]]
-            eloc, epath = ens[0]["hourly"], [e["hourly"] for e in ens[1:]]
-            members = sorted({k.split("_member")[1] for k in eloc if "_member" in k})
-            for di in range(DAYS):
-                t = daily[ev][di]
-                tt = loc["time"]
-                inp = inputs(loc, pathd, aq, t, ev, mountain)
-                if inp is None:
-                    continue
-                low, mid, hi, profile, path_low, rh, vis, aod, pm, rain_cleared, fog = (inp[k] for k in (
-                    "low", "mid", "hi", "profile", "path_low", "rh", "vis", "aod", "pm", "rain_cleared", "fog"))
-                g = lambda name, src=loc: at(src[name], src["time"], t)
-                s, sub = score(hi, mid, low, path_low, aod, rh, rain_cleared, ev, mountain, fog)
-                # 系集
-                ms = []
-                for mbr in [""] + ["_member" + x for x in members]:
-                    try:
-                        el = at(eloc["cloud_cover_low" + mbr], eloc["time"], t)
-                        em = at(eloc["cloud_cover_mid" + mbr], eloc["time"], t)
-                        eh = at(eloc["cloud_cover_high" + mbr], eloc["time"], t)
-                        ep = sum(w * (at(p["cloud_cover_low" + mbr], p["time"], t) or 0) for w, p in zip(PATH_W, epath))
-                    except (KeyError, ValueError):
+        try:
+            mountain = sp["elev"] >= 1500
+            # 1) 先抓景點本身的日出日落時刻
+            base = get("https://api.open-meteo.com/v1/forecast", {
+                "latitude": sp["lat"], "longitude": sp["lon"], "daily": "sunrise,sunset",
+                "timezone": TZ, "forecast_days": DAYS})
+            daily = base["daily"]
+            fcs = []
+            for ev in sp["events"]:
+                t0 = daily[ev][0]
+                t0_utc = dt.datetime.fromisoformat(t0) - dt.timedelta(hours=8)
+                az = solar_azimuth(sp["lat"], sp["lon"], t0_utc)
+                pts = [(sp["lat"], sp["lon"])] + [offset(sp["lat"], sp["lon"], az, d) for d in PATH_KM]
+                lats = ",".join(str(p[0]) for p in pts)
+                lons = ",".join(str(p[1]) for p in pts)
+                det = get("https://api.open-meteo.com/v1/forecast", {
+                    "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
+                    "elevation": ",".join([str(sp["elev"])] + ["nan"] * len(PATH_KM)),
+                    "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,"
+                              "temperature_2m,dew_point_2m,precipitation,wind_speed_10m,visibility"})
+                ens = get("https://ensemble-api.open-meteo.com/v1/ensemble", {
+                    "latitude": lats, "longitude": lons, "models": MODEL, "timezone": TZ, "forecast_days": DAYS,
+                    "hourly": "cloud_cover_low,cloud_cover_mid,cloud_cover_high"})
+                aq = get("https://air-quality-api.open-meteo.com/v1/air-quality", {
+                    "latitude": sp["lat"], "longitude": sp["lon"], "timezone": TZ, "forecast_days": DAYS,
+                    "hourly": "aerosol_optical_depth,pm2_5"})
+                loc, pathd = det[0]["hourly"], [d["hourly"] for d in det[1:]]
+                eloc, epath = ens[0]["hourly"], [e["hourly"] for e in ens[1:]]
+                members = sorted({k.split("_member")[1] for k in eloc if "_member" in k})
+                for di in range(DAYS):
+                    t = daily[ev][di]
+                    tt = loc["time"]
+                    inp = inputs(loc, pathd, aq, t, ev, mountain)
+                    if inp is None:
                         continue
-                    if None in (el, em, eh):
-                        continue
-                    ms.append(score(eh, em, el, ep, aod, rh, rain_cleared, ev, mountain, fog)[0])
-                ms.sort()
-                n = len(ms)
-                pg = sum(x >= 60 for x in ms) / n if n else None
-                pf = sum(x >= 80 for x in ms) / n if n else None
-                pb = sum(x < 15 for x in ms) / n if n else None
-                p10 = ms[int(0.1 * (n - 1))] if n else None
-                p90 = ms[int(0.9 * (n - 1))] if n else None
-                c = 1 - (1 - hi / 100) * (1 - mid / 100)
-                det_s = s
-                if n:  # 標題分數：決定性預報與系集中位數各半，減少單一模式的大起大落
-                    s = 0.5 * det_s + 0.5 * ms[n // 2]
-                pname, pcols = palette(s, hi, mid, aod, c, sub)
-                info = dict(path_low=path_low, high=hi, mid=mid, low=low, mountain=mountain, fog=fog,
-                            aod=aod, rain_cleared=rain_cleared)
-                sea = mountain and low >= 50 and not fog
-                fcs.append({
-                    "date": t[:10], "event": ev, "time": t[11:16], "azimuth": round(az),
-                    "score": round(s), "score_det": round(det_s), "grade": grade(s),
-                    "p_good": None if pg is None else round(pg * 100), "p_fire": None if pf is None else round(pf * 100),
-                    "p_blocked": None if pb is None else round(pb * 100),
-                    "range": [None if p10 is None else round(p10), None if p90 is None else round(p90)],
-                    "members": n,
-                    "clouds": {"high": round(hi), "mid": round(mid), "low": round(low), "path_low": round(path_low)},
-                    "path_profile": [round(v) for v in profile],
-                    "aod": round(aod, 2), "pm25": None if pm is None else round(pm), "rh": round(rh),
-                    "temp": None if g("temperature_2m") is None else round(g("temperature_2m")),
-                    "visibility_km": None if vis is None else round(vis / 1000, 1),
-                    "sub": {k: round(v, 2) for k, v in sub.items()},
-                    "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
-                    "sea_of_clouds": sea, "fog": fog, "reasons": reasons(info)})
-        fcs.sort(key=lambda f: (f["date"], f["event"] != "sunrise"))
-        nights, risk = night_and_risk(sp)
-        out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")}
-                         | {"forecasts": fcs, "nights": nights, "risk": risk})
+                    low, mid, hi, profile, path_low, rh, vis, aod, pm, rain_cleared, fog = (inp[k] for k in (
+                        "low", "mid", "hi", "profile", "path_low", "rh", "vis", "aod", "pm", "rain_cleared", "fog"))
+                    g = lambda name, src=loc: at(src[name], src["time"], t)
+                    s, sub = score(hi, mid, low, path_low, aod, rh, rain_cleared, ev, mountain, fog)
+                    # 系集
+                    ms = []
+                    for mbr in [""] + ["_member" + x for x in members]:
+                        try:
+                            el = at(eloc["cloud_cover_low" + mbr], eloc["time"], t)
+                            em = at(eloc["cloud_cover_mid" + mbr], eloc["time"], t)
+                            eh = at(eloc["cloud_cover_high" + mbr], eloc["time"], t)
+                            ep = sum(w * (at(p["cloud_cover_low" + mbr], p["time"], t) or 0) for w, p in zip(PATH_W, epath))
+                        except (KeyError, ValueError):
+                            continue
+                        if None in (el, em, eh):
+                            continue
+                        ms.append(score(eh, em, el, ep, aod, rh, rain_cleared, ev, mountain, fog)[0])
+                    ms.sort()
+                    n = len(ms)
+                    pg = sum(x >= 60 for x in ms) / n if n else None
+                    pf = sum(x >= 80 for x in ms) / n if n else None
+                    pb = sum(x < 15 for x in ms) / n if n else None
+                    p10 = ms[int(0.1 * (n - 1))] if n else None
+                    p90 = ms[int(0.9 * (n - 1))] if n else None
+                    c = 1 - (1 - hi / 100) * (1 - mid / 100)
+                    det_s = s
+                    if n:  # 標題分數：決定性預報與系集中位數各半，減少單一模式的大起大落
+                        s = 0.5 * det_s + 0.5 * ms[n // 2]
+                    pname, pcols = palette(s, hi, mid, aod, c, sub)
+                    info = dict(path_low=path_low, high=hi, mid=mid, low=low, mountain=mountain, fog=fog,
+                                aod=aod, rain_cleared=rain_cleared)
+                    sea = mountain and low >= 50 and not fog
+                    fcs.append({
+                        "date": t[:10], "event": ev, "time": t[11:16], "azimuth": round(az),
+                        "score": round(s), "score_det": round(det_s), "grade": grade(s),
+                        "p_good": None if pg is None else round(pg * 100), "p_fire": None if pf is None else round(pf * 100),
+                        "p_blocked": None if pb is None else round(pb * 100),
+                        "range": [None if p10 is None else round(p10), None if p90 is None else round(p90)],
+                        "members": n,
+                        "clouds": {"high": round(hi), "mid": round(mid), "low": round(low), "path_low": round(path_low)},
+                        "path_profile": [round(v) for v in profile],
+                        "aod": round(aod, 2), "pm25": None if pm is None else round(pm), "rh": round(rh),
+                        "temp": None if g("temperature_2m") is None else round(g("temperature_2m")),
+                        "visibility_km": None if vis is None else round(vis / 1000, 1),
+                        "sub": {k: round(v, 2) for k, v in sub.items()},
+                        "palette": pname, "colors": pcols, "peak": peak_window(ev, hi, mid),
+                        "sea_of_clouds": sea, "fog": fog, "reasons": reasons(info)})
+            fcs.sort(key=lambda f: (f["date"], f["event"] != "sunrise"))
+            nights, risk = night_and_risk(sp)
+            out_spots.append({k: sp[k] for k in ("id", "name", "region", "lat", "lon", "elev", "type", "events")}
+                             | {"forecasts": fcs, "nights": nights, "risk": risk})
+        except Exception as e:  # 單一景點失敗不影響其他景點
+            print(f"skip {sp['id']}: {e}", file=sys.stderr)
         time.sleep(0.5)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
     data = {"generated_at": now.isoformat(timespec="minutes"), "model": "ECMWF IFS 0.25° + ECMWF ENS（Open-Meteo）",
