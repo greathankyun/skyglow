@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Image } from 'react-native';
 import Svg, { Rect, Text as SvgText, Line } from 'react-native-svg';
 import type { Forecast, Spot } from './lib/model';
-import { T, ds, Card, GradePill, Icon, Meter, SkyStrip, Score, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, type IconName } from './theme';
+import { T, ds, Card, GradePill, Icon, Meter, SkyStrip, Score, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, spotImage, type IconName } from './theme';
 
 export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif' : undefined;
 export const evIcon = (e: string): IconName => (e === 'sunrise' ? 'sunny-outline' : 'partly-sunny-outline');
@@ -106,7 +106,7 @@ export function SpotRow({ rank, x, f, today, onPress, fav, compact }: { rank?: n
       {rank != null && <Text style={[st.rank, rank <= 3 && { color: T.sunrise }]}>{rank}</Text>}
       <View style={st.thumb}>
         <View style={{ height: compact ? 40 : 52, borderRadius: 12, overflow: 'hidden' }}>
-          <Image source={sceneFor(f.event, x.elev)} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
+          <Image source={spotImage(f.event, x).src} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
           <SkyStrip colors={f.colors} height={5} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 0 }} />
         </View>
         <View style={st.thumbIcon}><Icon name={evIcon(f.event)} size={14} color="#fff" /></View>

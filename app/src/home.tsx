@@ -4,7 +4,7 @@ import { View, Text, Pressable, StyleSheet, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Forecast, Spot } from './lib/model';
 import { useApp, isPast, isMountain, pickForecast, MY_ID } from './data';
-import { T, ds, Card, GradePill, Icon, Meter, evColor, evName, gradeColor, dayLabel, sceneFor, type IconName } from './theme';
+import { T, ds, Card, GradePill, Icon, Meter, evColor, evName, gradeColor, dayLabel, sceneFor, spotImage, type IconName } from './theme';
 import { evIcon, PeakNote } from './parts';
 import { ScoreRing, TrendLine, RecoCard, RankLine, StateCard, CardHead, LinkBtn, Segment } from './widgets';
 import { SmartMap } from './map';
@@ -40,7 +40,7 @@ function SunCard({ f, event, spot, today, past, onPress, tall }: { f?: Forecast;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${f.time} ${f.score} 分 ${f.grade}`}
       style={({ hovered }: any) => [st.sun, { minHeight: tall ? 210 : 176 }, hovered && { borderColor: 'rgba(170,190,235,0.45)' }, past && { opacity: 0.6 }]}>
-      <Image source={sceneFor(event, spot?.elev)} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
+      <Image source={spotImage(event, spot).src} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
       <LinearGradient colors={cs.map((c) => c + '40') as any} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(9,13,24,0.10)', 'rgba(9,13,24,0.70)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>

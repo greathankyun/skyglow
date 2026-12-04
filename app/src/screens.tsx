@@ -6,7 +6,7 @@ import { useApp, isPast, isMountain, pickForecast, upcomingDates, MY_ID, areaOf 
 import { RankLine, StateCard, CardHead, Segment, TrendLine } from './widgets';
 import {
   T, ds, Card, SectionTitle, GradePill, Score, Chip, ChipRow, SkyScene, Button, Pending, Empty, Icon, H1,
-  evColor, evName, gradeColor, dayLabel, sceneFor,
+  evColor, evName, gradeColor, dayLabel, sceneFor, spotImage,
 } from './theme';
 import { SmartMap } from './map';
 import { EventCard, ProbTiles, Conditions, SpotRow, TrendChart, PathProfile, Reasons, PeakNote, evIcon } from './parts';
@@ -116,7 +116,7 @@ export function Rank({ nav, wide }: { nav: Nav; wide: boolean }) {
   const side = best && wide ? (
     <>
       <Pressable onPress={() => nav.openSpot(best.x.id, best.f.event, best.f.date)} accessibilityRole="button">
-        <SkyScene colors={best.f.colors} height={200} image={sceneFor(best.f.event, best.x.elev)}>
+        <SkyScene colors={best.f.colors} height={200} image={spotImage(best.f.event, best.x).src} photo={spotImage(best.f.event, best.x).photo}>
           <Text style={st.heroKicker}>{dayLabel(d, today)} 第一名 · {evName(best.f.event)} {best.f.time}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
@@ -352,7 +352,7 @@ export function Detail({ id, event, date, nav, wide }: { id: string; event?: 'su
   const fav = favs.includes(x.id);
   const mountain = isMountain(x);
   const hero = (
-    <SkyScene colors={f.colors} height={wide ? 300 : 240} image={sceneFor(f.event, x.elev)}>
+    <SkyScene colors={f.colors} height={wide ? 300 : 240} image={spotImage(f.event, x).src} photo={spotImage(f.event, x).photo}>
       <View style={{ gap: 6 }}>
         <Text style={st.heroKicker}>{x.region} · {x.type}{x.elev >= 500 ? ` · 海拔 ${x.elev} m` : ''}</Text>
         <Text style={[st.heroTitle, { fontSize: 28 }]}>{x.name}</Text>

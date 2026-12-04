@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Image } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLG, RadialGradient, Stop, Rect, Path, Circle, Line, Text as SvgText, G } from 'react-native-svg';
 import type { Forecast, Spot } from './lib/model';
-import { T, ds, Card, GradePill, Icon, SkyStrip, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, type IconName } from './theme';
+import { T, ds, Card, GradePill, Icon, SkyStrip, evColor, evName, gradeColor, dayLabel, weekday, sceneFor, spotImage, type IconName } from './theme';
 import { SVG_FONT, evIcon } from './parts';
 import { LinearGradient as LinearGradientRN } from 'expo-linear-gradient';
 
@@ -139,7 +139,7 @@ export function RecoCard({ rank, x, f, onPress, style }: { rank: number; x: Spot
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`第 ${rank} 名 ${x.name} ${f.score} 分`}
       style={({ hovered }: any) => [st.reco, hovered && { borderColor: 'rgba(170,190,235,0.4)' }, style]}>
       <View style={{ height: 84, borderRadius: 14, overflow: 'hidden' }}>
-        <Image source={sceneFor(f.event, x.elev)} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
+        <Image source={spotImage(f.event, x).src} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
         <SkyStrip colors={f.colors} height={6} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 0 }} />
         <View style={st.rankBadge}><Text style={st.rankBadgeTxt}>{rank}</Text></View>
         <View style={st.recoEv}><Icon name={evIcon(f.event)} size={13} color="#fff" /><Text style={st.recoEvTxt}>{evName(f.event)} {f.time}</Text></View>
@@ -163,7 +163,7 @@ export function RankLine({ rank, x, f, onPress, fav, onFav, today }: { rank: num
         {medal ? <Icon name="ribbon" size={20} color={medal} /> : <Text style={st.rnum}>{rank}</Text>}
       </View>
       <View style={{ width: 58, height: 42, borderRadius: 10, overflow: 'hidden' }}>
-        <Image source={sceneFor(f.event, x.elev)} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
+        <Image source={spotImage(f.event, x).src} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" />
         <SkyStrip colors={f.colors} height={5} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 0 }} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

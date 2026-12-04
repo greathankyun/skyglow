@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StoreProvider, useApp, MY_ID, isPast } from './src/data';
-import { T, Icon, dayLabel, evName, gradeColor, sceneFor, type IconName } from './src/theme';
+import { T, Icon, dayLabel, evName, gradeColor, sceneFor, spotImage, type IconName } from './src/theme';
 import { Rank, MapScreen, Plan, Me, Detail, PageTitle, type Route, type Tab, type Nav } from './src/screens';
 import { Home, type Size } from './src/home';
 import { HeroBackdrop } from './src/widgets';
@@ -172,7 +172,7 @@ function Shell() {
   const heroColors = route.detail && spot ? (spot.forecasts.find((f) => f.date === (route.detail!.date ?? app.date) && (!route.detail!.event || f.event === route.detail!.event)) ?? spot.forecasts[0])?.colors : focus?.colors;
 
   const heroEvent = route.detail?.event ?? focus?.event;
-  const heroImage = sceneFor(heroEvent, (route.detail ? spot : app.placeSpot)?.elev ?? 0);
+  const heroImage = spotImage(heroEvent, route.detail ? spot : app.placeSpot).src;
   const body = route.detail
     ? <Detail key={JSON.stringify(route.detail)} {...route.detail} nav={nav} wide={wide} />
     : route.tab === 'home' ? <Home nav={nav} size={size} />

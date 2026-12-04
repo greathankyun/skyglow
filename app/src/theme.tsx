@@ -45,6 +45,13 @@ export function sceneFor(event?: string, elev = 0) {
   return event === 'sunrise' ? SCENES.cape : SCENES.coast;
 }
 
+import { PHOTOS, type Photo } from './photos';
+/** 景點圖片：有授權實景照片就用照片，否則用示意插圖 */
+export function spotImage(event: string | undefined, spot?: { id: string; elev: number } | null): { src: any; photo?: Photo } {
+  const photo = spot ? PHOTOS[spot.id] : undefined;
+  return photo ? { src: photo.src, photo } : { src: sceneFor(event, spot?.elev ?? 0) };
+}
+
 export const evColor = (e: string) => (e === 'sunrise' ? T.sunrise : T.sunset);
 export const evName = (e: string) => (e === 'sunrise' ? '日出' : '夕陽');
 
@@ -146,7 +153,7 @@ export function SkyStrip({ colors, height = 10, style }: { colors: string[]; hei
 }
 
 /** 天空場景：依預測色調畫出的抽象地平線（非照片） */
-export function SkyScene({ colors, height = 160, children, style, image }: { colors: string[]; height?: number; children?: React.ReactNode; style?: StyleProp<ViewStyle>; image?: any }) {
+export function SkyScene({ colors, height = 160, children, style, image, photo }: { colors: string[]; height?: number; children?: React.ReactNode; style?: StyleProp<ViewStyle>; image?: any; photo?: Photo }) {
   const cs = colors.length >= 2 ? colors : ['#2E3A66', '#FF9671'];
   const vertical = [T.bg2, ...cs] as [string, string, ...string[]];
   return (
@@ -155,7 +162,7 @@ export function SkyScene({ colors, height = 160, children, style, image }: { col
         <>
           <Image source={image} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} resizeMode="cover" accessibilityIgnoresInvertColors />
           <LinearGradient colors={[cs[0] + '55', cs[cs.length - 1] + '33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <View style={ds.illu}><Text style={ds.illuTxt}>示意插圖</Text></View>
+          <View style={ds.illu}><Text style={ds.illuTxt} numberOfLines={1}>{photo ? `攝影：${photo.artist} · ${photo.license} · Wikimedia Commons` : '示意插圖'}</Text></View>
         </>
       ) : (
         <>
@@ -233,7 +240,7 @@ export const ds = StyleSheet.create({
   sun: { position: 'absolute', width: 70, height: 70, borderRadius: 35, left: '50%', marginLeft: -35, bottom: 30, opacity: 0.85 },
   ridge1: { position: 'absolute', left: -40, right: '30%', bottom: -40, height: 90, backgroundColor: '#0B1020', borderTopRightRadius: 200, transform: [{ rotate: '-4deg' }] },
   ridge2: { position: 'absolute', left: '35%', right: -40, bottom: -50, height: 100, backgroundColor: '#0A0E1C', borderTopLeftRadius: 220, transform: [{ rotate: '5deg' }] },
-  illu: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(9,13,24,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  illu: { position: 'absolute', top: 10, right: 10, maxWidth: '70%', backgroundColor: 'rgba(9,13,24,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   illuTxt: { color: 'rgba(245,247,255,0.75)', fontSize: 10.5 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, paddingHorizontal: 18, overflow: 'hidden' },
   btnGhost: { borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
