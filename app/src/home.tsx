@@ -9,7 +9,7 @@ import { evIcon, PeakNote } from './parts';
 import { ScoreRing, TrendLine, RecoCard, RankLine, StateCard, CardHead, LinkBtn, Segment } from './widgets';
 import { SmartMap } from './map';
 import { untilText } from './extras';
-import { TonightCard, SeasonCard } from './unique';
+import { TonightCard, SeasonCard, LiveHubCard } from './unique';
 import type { Nav } from './screens';
 
 export type Size = 'xl' | 'lg' | 'md' | 'sm';
@@ -210,7 +210,8 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
   );
   const cond = <CondCard f={focus} load={load} />;
   const openView = (x: Spot, d: string) => nav.openSpot(x.id, undefined, d);
-  const tonight = <View style={{ flex: 1.6, minWidth: 0 }}><TonightCard onOpen={openView} /></View>;
+  const tonight = <View style={{ flex: 1, minWidth: 0 }}><TonightCard onOpen={openView} /></View>;
+  const live = <View style={{ flex: 1, minWidth: 0 }}><LiveHubCard onOpen={(x) => nav.openSpot(x.id, undefined, date)} /></View>;
   const season = <View style={{ flex: 1, minWidth: 0 }}><SeasonCard onOpen={openView} /></View>;
   const trend = <TrendCard key={spot?.id} spot={spot} today={today} onOpen={open} load={load} />;
   const rank = (
@@ -255,8 +256,9 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>{mapCard}</View>
         </View>
+        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{live}{tonight}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{cond}{trend}{rank}</View>
-        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{tonight}{season}</View>
+        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{season}</View>
       </View>
     );
   }
@@ -267,6 +269,7 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
         <View style={{ flexDirection: 'row', gap: G }}>{sunrise}{sunset}</View>
         <View style={{ flexDirection: 'row', gap: G }}>{best}{prob}</View>
         <View style={{ flexDirection: 'row', gap: G }}>{reco}</View>
+        <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{live}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{trend}{cond}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{rank}{mapCard}</View>
         <View style={{ flexDirection: 'row', gap: G, alignItems: 'flex-start' }}>{tonight}{season}</View>
@@ -277,7 +280,7 @@ export function Home({ nav, size }: { nav: Nav; size: Size }) {
     <View style={{ gap: G }}>
       {head}{status}
       {size === 'sm' ? <><Row>{sunrise}</Row><Row>{sunset}</Row></> : <Row g={G}>{sunrise}{sunset}</Row>}
-      <Row>{prob}</Row><Row>{best}</Row><Row>{tonight}</Row><Row>{cond}</Row><Row>{reco}</Row><Row>{trend}</Row><Row>{rank}</Row><Row>{season}</Row><Row>{mapCard}</Row>
+      <Row>{prob}</Row><Row>{best}</Row><Row>{live}</Row><Row>{tonight}</Row><Row>{cond}</Row><Row>{reco}</Row><Row>{trend}</Row><Row>{rank}</Row><Row>{season}</Row><Row>{mapCard}</Row>
     </View>
   );
 }
