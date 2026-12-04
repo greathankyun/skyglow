@@ -1,0 +1,207 @@
+<title>天際 SkyGlow 預測看板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: dusk header band, sticky day/event filter, ranked forecast cards in a responsive grid, report log at the bottom */
+:root{
+  --bg:#F5F4F8; --surface:#FFFFFF; --fg:#1D1A2C; --muted:#5E5A72; --line:#DDDAE6; --chip:#EEEAF5;
+  --accent:#C8406A; --amber:#C27C0E; --indigo:#3D4296; --good:#2E8B57; --bad:#B23A3A;
+  --f-display:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14131D; --surface:#1D1C29; --fg:#ECEAF4; --muted:#A6A2BA; --line:#34324A; --chip:#2A2840;
+  --accent:#F06C93; --amber:#F2AE4E; --indigo:#9AA0F0; --good:#5CC48A; --bad:#EF7373; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14131D; --surface:#1D1C29; --fg:#ECEAF4; --muted:#A6A2BA; --line:#34324A; --chip:#2A2840;
+  --accent:#F06C93; --amber:#F2AE4E; --indigo:#9AA0F0; --good:#5CC48A; --bad:#EF7373; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 1.8rem);padding-bottom:1.4rem;
+  background:linear-gradient(180deg,#1F2257 0%,#5A3B7E 45%,#C8406A 80%,#F2A04A 100%);color:#FFF7F0}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+h1{font-family:var(--f-display);font-size:clamp(1.6rem,4.5vw,2.3rem);margin:.2rem 0 .3rem;line-height:1.2;text-wrap:balance}
+.hero p{margin:0;max-width:70ch;color:#FFEDE2;font-size:14px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:10px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:5px 11px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.upd{margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+main .wrap{padding-block:1.2rem 3rem}
+.summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:1rem;font-size:14px;color:var(--muted)}
+.summary b{color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0}
+.card.past{opacity:.78}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.name{font-weight:700;font-size:16px}
+.sub{font-size:12.5px;color:var(--muted)}
+.sc{text-align:right}
+.sc .v{font-family:var(--f-display);font-size:2.2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.g4{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.g3{background:color-mix(in srgb,var(--amber) 20%,transparent);color:var(--amber)}
+.g2{background:color-mix(in srgb,var(--indigo) 18%,transparent);color:var(--indigo)}
+.g1{background:var(--chip);color:var(--muted)}
+.grad{height:26px;border-radius:8px;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:var(--muted)}
+.stats b{display:block;font-family:var(--f-mono);font-size:15px;color:var(--fg);font-variant-numeric:tabular-nums}
+.layers{display:grid;gap:3px;font-size:12px}
+.layers div{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.6em;gap:6px;align-items:center}
+.layers i{height:6px;border-radius:3px;background:var(--chip);position:relative;overflow:hidden}
+.layers i b{position:absolute;inset:0 auto 0 0;background:var(--muted);border-radius:3px}
+.layers div.path i b{background:var(--accent)}
+.layers span:last-child{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+ul.why{margin:0;padding-left:1.1rem;font-size:13px}
+.badge{font-size:11.5px;padding:1px 8px;border-radius:6px;background:var(--chip);color:var(--fg);margin-right:4px}
+.rep{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:6px}
+.rep .q{font-size:12.5px;color:var(--muted)}
+.rep .btns{display:flex;gap:5px;flex-wrap:wrap}
+.rep button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:4px 9px;cursor:pointer}
+.rep button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.rep .st{font-size:12px;color:var(--good)}
+h2{font-family:var(--f-display);font-size:1.3rem;margin:2.2rem 0 .5rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--muted);background:var(--chip)}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:14px;padding:12px}
+.notes{font-size:13px;color:var(--muted);max-width:75ch}
+.notes li{margin:.2rem 0}
+</style>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Phase 0 原型 · 10 個景點</div>
+  <h1>天際 SkyGlow 預測看板</h1>
+  <p>每天自動更新未來 5 天的日出與夕陽預測。看完實際天空後在卡片下方回報，兩週後拿回報來對照模型準不準。</p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="seg" id="days" role="group" aria-label="日期"></div>
+  <div class="seg" id="evs" role="group" aria-label="事件">
+    <button data-ev="all" aria-pressed="true">全部</button><button data-ev="sunrise" aria-pressed="false">日出</button><button data-ev="sunset" aria-pressed="false">夕陽</button>
+  </div>
+  <div class="upd" id="upd">載入中…</div>
+</div></div>
+
+<main><div class="wrap">
+  <div class="summary" id="summary"></div>
+  <div class="grid" id="grid"><div class="empty">正在載入預測資料…</div></div>
+
+  <h2>回報紀錄與準確度</h2>
+  <div class="summary" id="acc"></div>
+  <div class="tbl"><table>
+    <thead><tr><th>日期</th><th>景點</th><th>事件</th><th>預測分數</th><th>預測等級</th><th>實際回報</th><th>結果</th></tr></thead>
+    <tbody id="reports"><tr><td colspan="7" class="empty">還沒有回報。看完日出或夕陽後，在上方卡片點一下實際的樣子。</td></tr></tbody>
+  </table></div>
+
+  <h2>怎麼看這些數字</h2>
+  <ul class="notes">
+    <li><b>好看程度</b>：0–100 分。0–29 普通、30–59 不錯、60–79 很美、80 以上火燒雲。分數取 ECMWF 決定性預報和 51 個系集成員中位數各半。</li>
+    <li><b>很美機率</b>：51 個系集成員裡有幾成算出 60 分以上。<b>區間</b>是 10% 到 90% 成員的分數範圍，越寬表示越不確定。</li>
+    <li><b>光路低雲</b>：往太陽方向 25 到 300 公里的低雲加權平均，是最關鍵的數字，越低越好。</li>
+    <li><b>最濃時段</b>：相對日出或日落的分鐘數，負數代表之前。</li>
+    <li>這是規則模型的第一版，係數還沒校正。你的回報就是之後調整模型的依據。</li>
+  </ul>
+</div></main>
+
+<script>
+(function(){
+  var DATA=null, day=null, ev="all", reports={}, db=null;
+  var RATES=[["1","普通"],["2","不錯"],["3","很美"],["4","火燒雲"]];
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function gcls(s){return s>=80?"g4":s>=60?"g3":s>=30?"g2":"g1"}
+  function rateOf(s){return s>=80?4:s>=60?3:s>=30?2:1}
+  function evName(e){return e==="sunrise"?"日出":"夕陽"}
+  function nowTW(){var d=new Date(Date.now()+8*3600e3);return d.toISOString().slice(0,16)}
+  function key(date,spot,e){return date+"_"+spot+"_"+e}
+  var WK=["日","一","二","三","四","五","六"];
+  function dayLabel(d){var t=nowTW().slice(0,10),tm=new Date(Date.parse(t+"T12:00:00Z")+864e5).toISOString().slice(0,10);var base=d===t?"今天":d===tm?"明天":"週"+WK[new Date(d+"T12:00:00Z").getUTCDay()];return base+" "+d.slice(5).replace("-","/")}
+  function allItems(){
+    var out=[];DATA.spots.forEach(function(sp){sp.forecasts.forEach(function(f){out.push({sp:sp,f:f})})});return out;
+  }
+  function renderDays(){
+    var ds=[];allItems().forEach(function(x){if(ds.indexOf(x.f.date)<0)ds.push(x.f.date)});ds.sort();
+    if(!day||ds.indexOf(day)<0)day=ds[0];
+    var el=document.getElementById("days");el.innerHTML="";
+    ds.forEach(function(d,i){var b=document.createElement("button");b.textContent=dayLabel(d,i);b.setAttribute("aria-pressed",d===day?"true":"false");
+      b.onclick=function(){day=d;try{localStorage.setItem("sg_day",d)}catch(e){};renderDays();render()};el.appendChild(b)});
+  }
+  function layer(lbl,v,cls){return '<div class="'+(cls||"")+'"><span>'+lbl+'</span><i><b style="width:'+Math.max(0,Math.min(100,v))+'%"></b></i><span>'+v+'%</span></div>'}
+  function card(x){
+    var f=x.f,sp=x.sp,k=key(f.date,sp.id,f.event),now=nowTW(),past=(f.date+"T"+f.time)<now;
+    var r=reports[k];
+    var grad="linear-gradient(90deg,"+f.colors.join(",")+")";
+    var pk=f.peak, pkTxt=(pk[0]>=0?"+":"")+pk[0]+" 到 "+(pk[1]>=0?"+":"")+pk[1]+" 分";
+    var badges=(f.sea_of_clouds?'<span class="badge">雲海機會</span>':"")+(f.fog?'<span class="badge">可能起霧</span>':"")+(past?'<span class="badge">已過</span>':"");
+    var h='<article class="card'+(past?" past":"")+'">'+
+      '<div class="top"><div><div class="name">'+esc(sp.name)+'</div><div class="sub">'+esc(sp.region)+' · '+esc(sp.type)+' · '+evName(f.event)+' '+esc(f.time)+' · 方位 '+f.azimuth+'°</div></div>'+
+      '<div class="sc"><div class="v">'+f.score+'</div><span class="pill '+gcls(f.score)+'">'+esc(f.grade)+'</span></div></div>'+
+      '<div class="grad" style="background:'+grad+'" title="'+esc(f.palette)+'"></div>'+
+      '<div class="sub">預測色調：<b style="color:var(--fg)">'+esc(f.palette)+'</b> · 最濃 '+pkTxt+'</div>'+
+      '<div class="stats"><div>很美機率<b>'+(f.p_good==null?"—":f.p_good+"%")+'</b></div><div>火燒雲機率<b>'+(f.p_fire==null?"—":f.p_fire+"%")+'</b></div><div>區間<b>'+(f.range[0]==null?"—":f.range[0]+"–"+f.range[1])+'</b></div></div>'+
+      '<div class="layers">'+layer("高雲",f.clouds.high)+layer("中雲",f.clouds.mid)+layer("低雲",f.clouds.low)+layer("光路低雲",f.clouds.path_low,"path")+'</div>'+
+      '<div class="sub">AOD '+f.aod+(f.pm25!=null?' · PM2.5 '+f.pm25:'')+' · 濕度 '+f.rh+'%'+(f.visibility_km!=null?' · 能見度 '+f.visibility_km+' km':'')+'</div>'+
+      (badges?'<div>'+badges+'</div>':'')+
+      (f.reasons.length?'<ul class="why">'+f.reasons.map(function(t){return "<li>"+esc(t)+"</li>"}).join("")+'</ul>':'');
+    if(f.date<=now.slice(0,10)){
+      h+='<div class="rep"><div class="q">'+(past?"實際看起來怎樣？":"看完後回報實際樣子")+'</div><div class="btns">'+
+        RATES.map(function(rt){return '<button data-k="'+k+'" data-r="'+rt[0]+'" aria-pressed="'+(r&&String(r.rating)===rt[0]?"true":"false")+'"'+(db?"":" disabled")+'>'+rt[1]+'</button>'}).join("")+
+        '</div>'+(r?'<div class="st">已回報：'+esc(RATES[r.rating-1][1])+'</div>':(db?'':'<div class="q">回報功能需要登入 claude.ai 才能使用</div>'))+'</div>';
+    }
+    return h+'</article>';
+  }
+  function render(){
+    if(!DATA)return;
+    var items=allItems().filter(function(x){return x.f.date===day&&(ev==="all"||x.f.event===ev)});
+    items.sort(function(a,b){return b.f.score-a.f.score});
+    var g=document.getElementById("grid");
+    g.innerHTML=items.length?items.map(card).join(""):'<div class="empty">這一天沒有符合的預測。</div>';
+    var best=items[0];
+    document.getElementById("summary").innerHTML=best?('這天最推薦：<b>'+esc(best.sp.name)+' '+evName(best.f.event)+'</b>（'+best.f.score+' 分，很美機率 '+(best.f.p_good==null?"—":best.f.p_good+"%")+'）· 共 '+items.length+' 個預測，'+items.filter(function(x){return x.f.score>=60}).length+' 個達到「很美」'):"";
+    g.querySelectorAll(".rep button").forEach(function(b){b.onclick=function(){save(b.dataset.k,+b.dataset.r)}});
+  }
+  function findPred(k){
+    var p=k.split("_");var out=null;
+    allItems().forEach(function(x){if(x.f.date===p[0]&&x.sp.id===p[1]&&x.f.event===p[2])out=x});return out;
+  }
+  function renderReports(){
+    var ks=Object.keys(reports).sort().reverse(), tb=document.getElementById("reports");
+    if(!ks.length){tb.innerHTML='<tr><td colspan="7" class="empty">還沒有回報。看完日出或夕陽後，在上方卡片點一下實際的樣子。</td></tr>';document.getElementById("acc").textContent="";return}
+    var hit=0,cnt=0;
+    tb.innerHTML=ks.map(function(k){var r=reports[k],x=findPred(k),p=k.split("_");
+      var ps=r.pred_score!=null?r.pred_score:(x?x.f.score:null);
+      var res="—";if(ps!=null){cnt++;var d=Math.abs(rateOf(ps)-r.rating);if(d===0){hit++;res="相符"}else res=d===1?"差一級":"差兩級以上"}
+      var nm=r.spot_name||(x?x.sp.name:p[1]);
+      return '<tr><td class="n">'+esc(p[0])+'</td><td>'+esc(nm)+'</td><td>'+evName(p[2])+'</td><td class="n">'+(ps==null?"—":ps)+'</td><td>'+(ps==null?"—":["普通","不錯","很美","火燒雲"][rateOf(ps)-1])+'</td><td>'+esc(RATES[r.rating-1][1])+'</td><td>'+res+'</td></tr>'}).join("");
+    document.getElementById("acc").innerHTML=cnt?('共 <b>'+cnt+'</b> 筆回報，等級完全相符 <b>'+Math.round(hit/cnt*100)+'%</b>'):"";
+  }
+  function save(k,rating){
+    if(!db)return;var x=findPred(k);
+    reports[k]=Object.assign({},reports[k]||{},{rating:rating});render();renderReports();
+    db.collection("reports").doc(k).set({rating:rating,pred_score:x?x.f.score:null,pred_p_good:x?x.f.p_good:null,spot_name:x?x.sp.name:null,reported_at:new Date().toISOString()})
+      .catch(function(){var st=document.querySelector('.rep button[data-k="'+k+'"]');if(st)st.parentNode.insertAdjacentHTML("afterend",'<div class="q" style="color:var(--bad)">回報沒有存到，請再點一次</div>')});
+  }
+  document.querySelectorAll("#evs button").forEach(function(b){b.onclick=function(){ev=b.dataset.ev;document.querySelectorAll("#evs button").forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false")});render()}});
+  try{day=localStorage.getItem("sg_day")}catch(e){}
+  fetch("data.json").then(function(r){return r.json()}).then(function(d){
+    DATA=d;var g=new Date(d.generated_at);
+    document.getElementById("upd").textContent="更新 "+d.generated_at.slice(5,16).replace("T"," ")+" · "+d.model;
+    renderDays();render();renderReports();
+  }).catch(function(){document.getElementById("grid").innerHTML='<div class="empty">預測資料載入失敗，請重新整理頁面。</div>'});
+  if(window.claude&&window.claude.use){
+    window.claude.use("db").then(function(d){
+      if(!d)return;db=d;render();
+      var t=setTimeout(function(){},10000);
+      db.collection("reports").onSnapshot(function(s){clearTimeout(t);reports={};s.docs.forEach(function(doc){reports[doc.id]=doc.data()});render();renderReports()},function(){clearTimeout(t)});
+    });
+  }
+})();
+</script>

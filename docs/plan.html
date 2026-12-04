@@ -1,0 +1,764 @@
+<title>天際 SkyGlow 規劃書</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: single reading column (max 980px) with a dusk-gradient header band, wrapping section nav, tables in scroll boxes */
+:root{
+  --bg:#F5F4F8; --surface:#FFFFFF; --fg:#1D1A2C; --muted:#5E5A72; --line:#DDDAE6;
+  --accent:#C8406A; --amber:#E3902A; --indigo:#3D4296; --good:#2E8B57; --warn:#C27C0E; --bad:#B23A3A;
+  --chip:#EEEAF5; --code:#F0EEF6;
+  --f-display:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14131D; --surface:#1D1C29; --fg:#ECEAF4; --muted:#A6A2BA; --line:#34324A;
+  --accent:#F06C93; --amber:#F2AE4E; --indigo:#9AA0F0; --good:#5CC48A; --warn:#E8B04A; --bad:#EF7373;
+  --chip:#2A2840; --code:#24223A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14131D; --surface:#1D1C29; --fg:#ECEAF4; --muted:#A6A2BA; --line:#34324A;
+  --accent:#F06C93; --amber:#F2AE4E; --indigo:#9AA0F0; --good:#5CC48A; --warn:#E8B04A; --bad:#EF7373;
+  --chip:#2A2840; --code:#24223A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem);padding-bottom:2.5rem;
+  background:linear-gradient(180deg,#1F2257 0%,#5A3B7E 38%,#C8406A 68%,#F2A04A 92%,#F7C36B 100%);color:#FFF7F0;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:50%;bottom:-70px;width:180px;height:180px;margin-left:-90px;border-radius:50%;
+  background:radial-gradient(circle,#FFE6A8 0%,#FFB45C 55%,rgba(255,140,60,0) 72%)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(2rem,6vw,3.2rem);line-height:1.15;margin:.4rem 0 .8rem;text-wrap:balance}
+.hero p{max-width:62ch;margin:0;font-size:1.05rem;color:#FFF1E6}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.2rem}
+.meta span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:2px 10px;border-radius:999px;font-size:13px}
+nav.toc{border-bottom:1px solid var(--line);background:var(--surface)}
+nav.toc .wrap{display:flex;flex-wrap:wrap;gap:6px 14px;padding-block:12px;font-size:14px}
+nav.toc a{color:var(--muted);text-decoration:none}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main .wrap{padding-block:1rem 4rem}
+section{padding-top:2.6rem}
+h2{font-family:var(--f-display);font-size:1.7rem;line-height:1.3;margin:0 0 .3rem;text-wrap:balance;display:flex;gap:.6rem;align-items:baseline}
+h2 .n{font-family:var(--f-mono);font-size:.95rem;color:var(--accent);font-weight:600}
+h3{font-size:1.15rem;margin:1.8rem 0 .4rem;text-wrap:balance}
+h4{font-size:1rem;margin:1.2rem 0 .2rem}
+p{margin:.5rem 0;max-width:70ch}
+.lead{color:var(--muted);margin-bottom:1rem}
+ul,ol{padding-left:1.3rem;margin:.4rem 0}
+li{margin:.2rem 0}
+.tbl{overflow-x:auto;margin:.8rem 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;letter-spacing:.06em;color:var(--muted);font-weight:700;background:var(--chip)}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.6;margin:.8rem 0}
+.tag{display:inline-block;font-family:var(--f-mono);font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;letter-spacing:.04em;vertical-align:1px;white-space:nowrap}
+.t-mvp{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.t-v1{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--warn)}
+.t-v2{background:color-mix(in srgb,var(--indigo) 20%,transparent);color:var(--indigo)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:.8rem 0}
+.grid2>*{min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h4{margin-top:0}
+.note{border-left:3px solid var(--amber);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0;margin:1rem 0;color:var(--fg)}
+.note b{color:var(--warn)}
+.formula{font-family:var(--f-mono);background:var(--surface);border:1px dashed var(--accent);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.8;margin:.8rem 0;white-space:pre}
+/* diagram */
+.diagram{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;margin:.8rem 0}
+.diagram svg{display:block;min-width:640px;width:100%;height:auto}
+.diagram text{fill:var(--fg);font-family:var(--f-body);font-size:12px}
+.diagram .mut{fill:var(--muted)}
+/* simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin:1rem 0}
+@media (max-width:720px){.sim{grid-template-columns:1fr}}
+.ctrl{display:grid;gap:10px}
+.ctrl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;align-items:center}
+.ctrl label input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.ctrl output{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--accent);font-size:13px}
+.ctrl .chk{display:flex;gap:8px;align-items:center;grid-template-columns:none}
+.res{display:grid;gap:12px;align-content:start}
+.sky{height:150px;border-radius:12px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.sky .sun{position:absolute;left:50%;bottom:-26px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:radial-gradient(circle,#FFF0C4,#FFB65C 60%,rgba(255,160,80,0) 72%)}
+.sky .hz{position:absolute;left:0;right:0;bottom:0;height:16px;background:rgba(20,18,30,.55)}
+.scorebig{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.scorebig .v{font-family:var(--f-display);font-size:3rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.scorebig .l{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.bars{display:grid;gap:6px;font-size:13px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--chip);position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+.bar span:last-child{font-family:var(--f-mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+/* phone mockups */
+.phones{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory}
+.phone{flex:0 0 250px;scroll-snap-align:start;border:8px solid #22202F;border-radius:30px;background:#0F0E18;color:#F3F0FA;padding:14px 12px;font-size:12px;line-height:1.5;min-height:470px;display:flex;flex-direction:column;gap:10px}
+.phone .cap{font-family:var(--f-mono);font-size:10px;color:#A9A4C0;letter-spacing:.1em;text-transform:uppercase}
+.phone .card{background:#1D1B2B;border-radius:14px;padding:10px}
+.phone .gr{height:64px;border-radius:10px}
+.phone .big{font-family:var(--f-display);font-size:30px;font-weight:700;line-height:1}
+.phone .row{display:flex;justify-content:space-between;gap:6px}
+.phone .mini{color:#A9A4C0;font-size:10.5px}
+.phone .heat{height:200px;border-radius:12px;background:
+ radial-gradient(circle at 30% 40%,rgba(240,108,147,.9),transparent 30%),
+ radial-gradient(circle at 62% 66%,rgba(242,174,78,.85),transparent 26%),
+ radial-gradient(circle at 48% 22%,rgba(154,160,240,.5),transparent 30%),#252338;position:relative}
+.phone .pin{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #F06C93}
+.phone .hbar{display:flex;align-items:flex-end;gap:3px;height:60px}
+.phone .hbar i{flex:1;background:#F06C93;border-radius:2px 2px 0 0}
+.phone .lay{display:grid;gap:4px}
+.phone .lay div{display:grid;grid-template-columns:2.6em 1fr 2.4em;gap:6px;align-items:center}
+.phone .lay i{height:6px;border-radius:3px;background:#3A3752;position:relative;overflow:hidden}
+.phone .lay i b{position:absolute;inset:0 auto 0 0;background:#B9B4D6}
+.scrollhint{font-size:13px;color:var(--muted)}
+.road{display:grid;gap:12px;margin:.8rem 0}
+.phase{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+@media (max-width:560px){.phase{grid-template-columns:1fr}}
+.phase .when{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:600}
+.phase h4{margin:0 0 .2rem}
+pre.mermaid{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-block:1.5rem 2.5rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">產品規劃書 · v1.0 · 2026-12-01</div>
+    <h1>天際 SkyGlow：日出夕陽、遠眺與夜景預測 App</h1>
+    <p>告訴你今天、明天、未來幾天，在哪裡、幾點、以多高的機率看到好看的日出或夕陽，天空會是什麼顏色，以及為什麼。之後延伸到高樓與山上觀景台的遠眺、夜景與雲海。四個功能分別叫「追日」（日出夕陽）、「遠眺」、「夜景」、「雲海」。以台灣為首發市場，模型設計可延伸到全球。</p>
+    <div class="meta"><span>品牌：天際 SkyGlow</span><span>功能：追日 · 遠眺 · 夜景 · 雲海</span><span>平台：iOS · Android</span><span>首發：台灣</span><span>MVP：約 10 週</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目錄"><div class="wrap">
+  <a href="#overview">1 定位</a><a href="#features">2 功能</a><a href="#science">3 成因</a><a href="#model">4 演算法</a><a href="#sim">5 試算器</a><a href="#color">6 天空顏色</a><a href="#spots">7 地點推薦</a><a href="#data">8 資料來源</a><a href="#notify">9 通知</a><a href="#ui">10 畫面</a><a href="#arch">11 架構</a><a href="#db">12 資料表</a><a href="#ml">13 驗證與學習</a><a href="#road">14 路線圖</a><a href="#money">15 營利</a><a href="#risk">16 風險</a><a href="#next">17 下一步</a><a href="#city">18 高樓與夜景</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span class="n">01</span>產品定位</h2>
+  <p class="lead">一句話：<b>「打開 App，五秒內知道今天值不值得出門追光，要去哪裡。」</b></p>
+  <div class="grid2">
+    <div class="box"><h4>目標使用者</h4>
+      <ul><li><b>風景攝影愛好者</b>：願意開車一小時追火燒雲，最在意準確度與地點</li>
+      <li><b>一般民眾 / 情侶 / 旅人</b>：想知道今晚下班去河堤看夕陽值不值得</li>
+      <li><b>登山客</b>：在意山頂日出、雲海與天氣窗口</li>
+      <li><b>旅宿、觀光業者</b>：想在社群預告「今晚夕陽指數高」（B2B）</li></ul></div>
+    <div class="box"><h4>要解決的問題</h4>
+      <ul><li>一般天氣 App 只說「多雲」，但多雲可能是最美也可能是最糟</li>
+      <li>好不好看取決於<b>雲的高度與位置</b>，尤其是太陽方向數百公里外的低雲，一般人無從判斷</li>
+      <li>不知道哪個地點方位對、視野開闊、當下天氣最好</li>
+      <li>錯過：真的出現火燒雲時才發現已經來不及</li></ul></div>
+  </div>
+  <h3>競品比較</h3>
+  <div class="tbl"><table>
+    <tr><th>產品</th><th>做得好的</th><th>缺口（我們的機會）</th></tr>
+    <tr><td>SunsetWx</td><td>最早的夕陽品質地圖，美國覆蓋好</td><td>台灣覆蓋與解析度弱、介面老、無在地景點</td></tr>
+    <tr><td>Alpenglow / Skyfire（PhotoPills 內建）</td><td>攝影師取向、分數與通知</td><td>英文、付費牆高、不解釋原因、無雲海</td></tr>
+    <tr><td>Sunsethue</td><td>全球地圖、雲層解析</td><td>機率與顏色資訊有限、無社群校正</td></tr>
+    <tr><td>Windy / Clear Outside</td><td>雲層資料詳細</td><td>要自己判讀，無「好看程度」結論</td></tr>
+    <tr><td>中國「火燒雲預報」類網站</td><td>證明市場需求存在，用戶黏著度高</td><td>不涵蓋台灣，介面為網頁</td></tr>
+  </table></div>
+  <p><b>差異化四點：</b>①繁中、台灣在地景點與方位資料；②除了分數也給<b>機率、顏色、雲層剖面與「為什麼」</b>；③用使用者回報的照片持續校正模型；④山區<b>雲海</b>與濕地<b>倒影（潮汐）</b>等台灣特色條件。</p>
+</section>
+
+<!-- 2 -->
+<section id="features">
+  <h2><span class="n">02</span>功能清單</h2>
+  <p class="lead">標記：<span class="tag t-mvp">MVP</span> 第一版必做、<span class="tag t-v1">V1</span> 上線後三個月內、<span class="tag t-v2">V2</span> 進階。</p>
+  <div class="tbl"><table>
+    <tr><th>模組</th><th>功能</th><th>說明</th><th>階段</th></tr>
+    <tr><td rowspan="6">預測</td><td>好看程度分數</td><td>0–100 分，分「普通 / 不錯 / 很美 / 火燒雲」四級</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>機率百分比</td><td>「今晚出現 60 分以上的機率 72%」；另給「完全被遮住的機率」</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>天空顏色預測</td><td>預測主色調（金黃 / 橘紅 / 粉紫 / 血紅 / 灰白）並以漸層色塊呈現</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>雲量三層</td><td>低、中、高雲量，以及太陽方向光路上的雲量剖面</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>7 日預報</td><td>每天日出與夕陽各一個分數；第 4 天後以區間表示不確定性</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>即時修正（Nowcast）</td><td>日落前 0–3 小時用衛星雲圖與雷達修正預報</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td rowspan="4">時間與光線</td><td>日出 / 日落時刻</td><td>精確到分鐘，含方位角</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>黃金時刻 / 藍調時刻</td><td>太陽高度 +6° 到 −4° 為黃金、−4° 到 −6° 為藍調</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>最佳觀賞時間</td><td>依雲底高度推算「雲被照亮到幾點幾分」，常是日落後 5–20 分鐘</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>AR 太陽軌跡</td><td>鏡頭疊加今天太陽落下的位置</td><td><span class="tag t-v2">V2</span></td></tr>
+    <tr><td rowspan="5">地點</td><td>熱力地圖</td><td>全台網格分數，可切換日出 / 夕陽 / 日期</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>景點資料庫</td><td>精選 150+ 個觀景點，含方位、視野、停車、交通</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>附近最佳地點推薦</td><td>依分數、方位是否對得上、開車時間綜合排序</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>雲海預測</td><td>山區景點的雲海機率</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>倒影條件</td><td>濕地 / 水面景點結合潮汐、風速</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td rowspan="3">通知</td><td>高分提醒</td><td>收藏地點分數超過門檻時推播</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>出發倒數</td><td>依交通時間提醒「現在出發剛好趕上」</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>桌面小工具 / 動態島</td><td>今日分數與倒數</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td rowspan="4">社群</td><td>照片回報</td><td>拍完一鍵回報實際好看程度，作為模型訓練資料</td><td><span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td>今日照片牆</td><td>看到各地即時天空</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>預測準確度公開</td><td>每天公布昨日預測對照實拍，建立信任</td><td><span class="tag t-v1">V1</span></td></tr>
+    <tr><td>攝影參數建議</td><td>依亮度與色彩給相機 / 手機設定建議</td><td><span class="tag t-v2">V2</span></td></tr>
+  </table></div>
+</section>
+
+<!-- 3 -->
+<section id="science">
+  <h2><span class="n">03</span>好看的夕陽是怎麼形成的</h2>
+  <p class="lead">演算法建立在物理成因上。理解這一節，後面的公式就很直覺。</p>
+  <div class="diagram" role="img" aria-label="夕陽光路示意圖：太陽在地平線下方，光線穿過遠方晴朗的天空，照亮觀測者頭頂的中高雲">
+  <svg viewBox="0 0 800 270" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 230 Q400 200 790 230" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+    <circle cx="740" cy="252" r="22" fill="#F2A04A"/>
+    <text x="700" y="262" class="mut">太陽（地平線下）</text>
+    <line x1="720" y1="238" x2="200" y2="92" stroke="#E3902A" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <text x="430" y="160" class="mut">低角度陽光，藍光被散射掉 → 剩紅橘光</text>
+    <ellipse cx="200" cy="88" rx="95" ry="14" fill="#C8406A" fill-opacity=".75"/>
+    <ellipse cx="135" cy="70" rx="60" ry="9" fill="#F06C93" fill-opacity=".6"/>
+    <text x="110" y="52">中高雲＝畫布（被染紅）</text>
+    <circle cx="70" cy="218" r="6" fill="#3D4296"/><text x="40" y="250">觀測者</text>
+    <rect x="520" y="185" width="120" height="20" rx="8" fill="#7C7896" fill-opacity=".55"/>
+    <text x="500" y="180" class="mut">光路上的低雲＝擋光（最大殺手）</text>
+    <line x1="70" y1="212" x2="560" y2="212" stroke="#3D4296" stroke-opacity=".5"/>
+    <text x="280" y="228" class="mut">往太陽方位 50–300 km 的區域必須「通透」</text>
+  </svg></div>
+  <div class="grid2">
+    <div class="box"><h4>① 畫布：頭頂要有中高雲</h4><p>完全無雲只有一條漸層；要有高雲（卷雲）或中雲（高積雲、高層雲）才能被染成大片紅橘紫。最佳雲量約 30–70%，有破洞與紋理最好。</p></div>
+    <div class="box"><h4>② 光路：太陽那一側遠方要通透</h4><p>陽光在日落時要斜穿過太陽方向數十到數百公里的大氣。那一段若有厚低雲，光被擋住，頭頂再多雲也是灰的。這是一般天氣 App 完全沒告訴你的資訊。</p></div>
+    <div class="box"><h4>③ 空氣：乾淨但不是零氣膠</h4><p>少量氣膠（AOD 約 0.1–0.3）讓色彩更飽和；霾太重（高 AOD、高 PM2.5）天空會變成混濁的暗橘、太陽像蛋黃但雲不亮。雨後空氣清透常是高分日。</p></div>
+    <div class="box"><h4>④ 雲的高度：越高亮越久</h4><p>雲底高度 h 公里，日落後還能被照亮到太陽低於地平線約 √(2h/R) 弧度。高雲（8 km）可亮到日落後 20 分鐘以上，低雲幾分鐘就熄。</p></div>
+  </div>
+  <h3>台灣在地特性（模型要特別處理）</h3>
+  <div class="tbl"><table>
+    <tr><th>情境</th><th>影響</th><th>處理方式</th></tr>
+    <tr><td>東北季風（10–3 月）</td><td>北部、東北部低雲多，迎風面常陰；西南部背風面晴朗</td><td>低雲權重提高；推薦往中南部或背風面</td></tr>
+    <tr><td>梅雨鋒面（5–6 月）</td><td>大範圍層狀雲，但鋒面通過後常有極佳的清透夕陽</td><td>「雨後清空」加分規則</td></tr>
+    <tr><td>夏季午後雷陣雨</td><td>山區對流雲在傍晚消散，砧狀雲被染紅非常壯觀</td><td>對流可用位能（CAPE）與降雨結束時間特徵</td></tr>
+    <tr><td>中央山脈遮蔽</td><td>西部看夕陽、東部看日出最合理；山區地平線被遮</td><td>用數值地形計算每個點各方位的地平線仰角</td></tr>
+    <tr><td>秋冬境外霾 / 春季沙塵</td><td>AOD 飆高，色彩混濁</td><td>接入 CAMS 氣膠預報 + 環境部 AQI</td></tr>
+    <tr><td>高山雲海（合歡山、阿里山、二格山）</td><td>逆溫層下低雲在腳下，日出超美</td><td>雲海模型：低雲頂 &lt; 觀景點海拔且上層晴</td></tr>
+  </table></div>
+  <p>台灣（北緯 22–25°）日落方位角隨季節大幅移動：夏至約 <b>296°</b>（西北），冬至約 <b>244°</b>（西南）；日出則在 64°–116° 之間。所以同一個海邊，冬天可能被岬角擋住、夏天剛好落海。這也是地點推薦必須計算方位的原因。</p>
+</section>
+
+<!-- 4 -->
+<section id="model">
+  <h2><span class="n">04</span>預測演算法</h2>
+  <p class="lead">分成三層：先用物理規則算出分數（冷啟動即可上線），再用系集預報算機率，最後用使用者回報資料訓練機器學習模型校正。</p>
+
+  <h3>4.1 輸入特徵</h3>
+  <div class="tbl"><table>
+    <tr><th>類別</th><th>特徵</th><th>取樣位置</th><th>來源</th></tr>
+    <tr><td>本地雲</td><td>低 / 中 / 高雲量（%）、總雲量</td><td>觀測點 0–30 km 半徑平均</td><td>Open-Meteo（ECMWF IFS、GFS 等）</td></tr>
+    <tr><td>光路雲</td><td>低雲量、總雲量沿太陽方位角取樣</td><td>往太陽方向 25、50、100、150、200、300 km 共 6 點</td><td>同上</td></tr>
+    <tr><td>雲高</td><td>雲底高度、各氣壓層（850/700/500/300 hPa）相對濕度</td><td>本地</td><td>Open-Meteo 氣壓層變數</td></tr>
+    <tr><td>空氣</td><td>AOD 550nm、PM2.5、沙塵、能見度、相對濕度</td><td>本地與光路中段</td><td>Open-Meteo Air Quality（CAMS）、環境部 AQI</td></tr>
+    <tr><td>降水</td><td>過去 6 小時雨量、降雨結束時間、未來 1 小時降雨機率</td><td>本地</td><td>模式 + 雷達</td></tr>
+    <tr><td>幾何</td><td>日出日落時刻、方位角、太陽高度變化率、地形遮蔽仰角</td><td>本地</td><td>本地計算（NOAA SPA 演算法）+ 數值地形</td></tr>
+    <tr><td>其他</td><td>風速（倒影）、潮位（濕地）、溫度露點差（霧）</td><td>本地</td><td>模式 + 中央氣象署潮汐</td></tr>
+  </table></div>
+
+  <h3>4.2 子分數</h3>
+  <p>每個子分數都介於 0 到 1。設計原則：<b>任何一項很差都能把總分拉下來</b>（相乘），而不是被其他項平均掉。</p>
+  <div class="tbl"><table>
+    <tr><th>子分數</th><th>意義</th><th>計算</th></tr>
+    <tr><td><b>畫布 C</b></td><td>頭頂有多少可被染色的中高雲</td><td>有效雲量 c = 1 − (1−高)(1−中)；C = 0.15 + 0.85·exp(−((c−0.55)/0.28)²)。全晴仍有 0.15（漸層天空）</td></tr>
+    <tr><td><b>光路 L</b></td><td>陽光能不能穿進來</td><td>光路低雲加權平均 p（近處權重低、100–200 km 最高）；L = (1−p)^1.6</td></tr>
+    <tr><td><b>空氣 A</b></td><td>色彩飽和度與通透度</td><td>A = 0.4 + 0.6·exp(−(ln(AOD/0.15)/1.1)²)，再乘濕度修正（RH&gt;90% 時 ×0.75）</td></tr>
+    <tr><td><b>本地遮蔽 B</b></td><td>觀測點本身是不是陰天</td><td>本地低雲 ≤ 70% 時 B=1；70–100% 線性降到 0.2。低雲 20–50% 時 ×1.05（耶穌光、層次）</td></tr>
+    <tr><td><b>高度加成 H</b></td><td>雲越高，亮得越久越廣</td><td>H = 1 + 0.1 × (高雲占比)</td></tr>
+    <tr><td><b>事件加成 E</b></td><td>雨後清空、對流消散</td><td>過去 3 小時有雨且日落前 1 小時停：×1.15；午後對流消散：×1.1</td></tr>
+  </table></div>
+
+  <h3>4.3 總分</h3>
+  <div class="formula">Score = clamp( 100 × L × C × A × B × H × E , 0, 100 )
+
+等級：0–29 普通　30–59 不錯　60–79 很美　80–100 火燒雲</div>
+  <p>係數（0.55、0.28、1.6、0.15 等）是依文獻與攝影經驗設定的起始值，Phase 0 會以歷史資料回測調整，上線後由機器學習模型接手。</p>
+
+  <h3>4.4 機率百分比怎麼來</h3>
+  <ol>
+    <li><b>系集預報</b>：ECMWF ENS（51 個成員）、GFS 系集（31 個）透過 Open-Meteo Ensemble API 取得。每個成員各算一次分數。</li>
+    <li><b>原始機率</b>：P(很美) = 分數 ≥ 60 的成員比例；同時算 P(火燒雲) ≥ 80、P(被遮住) &lt; 15。</li>
+    <li><b>校準</b>：系集通常過度自信。用歷史「預測 vs 實際回報」做 isotonic regression，讓「說 70% 的日子真的約七成美」。</li>
+    <li><b>多模式融合</b>：ECMWF、GFS、ICON、JMA 依過去 30 天在台灣的表現加權（預設 ECMWF 0.45、JMA 0.2、ICON 0.2、GFS 0.15）。</li>
+    <li><b>時效衰減</b>：3 天後機率往氣候平均收斂，介面顯示區間（例如 40–65%）而非單一數字。</li>
+  </ol>
+
+  <h3>4.5 Nowcast 即時修正 <span class="tag t-v1">V1</span></h3>
+  <p>日落前 3 小時起，每 10 分鐘用向日葵 9 號衛星雲圖（可見光 + 紅外線估雲頂溫度與高度）與雷達回波，沿光路檢查實際雲況，把模式預報的光路低雲量替換為觀測值。這是準確度提升最多的一步，因為模式常把低雲位置算錯 50 km 以上。</p>
+
+  <h3>4.6 偽代碼</h3>
+<pre class="code">def sunset_score(spot, t_event, member):
+    az = solar_azimuth(spot, t_event)                 # 日落方位角
+    local = clouds(member, spot, radius_km=30)
+    path  = [clouds(member, offset(spot, az, d)).low  # 光路取樣
+             for d in (25, 50, 100, 150, 200, 300)]
+    p = weighted_mean(path, w=(.05, .15, .25, .25, .2, .1))
+    c = 1 - (1 - local.high) * (1 - local.mid)
+    C = 0.15 + 0.85 * exp(-((c - 0.55) / 0.28) ** 2)
+    L = (1 - p) ** 1.6
+    A = (0.4 + 0.6 * exp(-(log(aod(spot) / 0.15) / 1.1) ** 2)) * rh_factor(spot)
+    B = local_block(local.low)
+    H = 1 + 0.1 * high_share(local)
+    E = event_bonus(spot, t_event)
+    return clamp(100 * L * C * A * B * H * E, 0, 100)
+
+prob_beautiful = calibrate(mean(sunset_score(s, t, m) >= 60 for m in ensemble))</pre>
+
+  <h3>4.7 日出版本：同一套模型，改哪些地方</h3>
+  <p>日出與夕陽用同一個公式，只是光路改往<b>東方</b>（日出方位角 64°–116°）取樣，時間軸倒過來：最濃的顏色出現在<b>日出前 5–20 分鐘</b>，日出後很快變白。另外清晨的大氣和傍晚不同，需要以下調整：</p>
+  <div class="tbl"><table>
+    <tr><th>差異</th><th>原因</th><th>模型調整</th></tr>
+    <tr><td>輻射霧、低雲較多</td><td>夜間地面降溫，盆地、河谷、平原清晨易起霧</td><td>新增「霧風險」：溫度露點差 &lt; 1.5°C、風速 &lt; 2 m/s、夜間晴朗時，本地遮蔽 B 大幅扣分（山頂景點反而轉為雲海加分）</td></tr>
+    <tr><td>空氣通常比傍晚乾淨</td><td>夜間交通與排放少，但逆溫會把污染壓在低處</td><td>AOD 取清晨時段預報；平地景點若有逆溫，空氣分 A 額外扣分</td></tr>
+    <tr><td>濕度高</td><td>清晨相對濕度常達 90% 以上</td><td>濕度修正門檻由 90% 放寬到 95%，避免日出普遍被低估</td></tr>
+    <tr><td>夜間對流殘雲</td><td>夏季夜間海上對流，清晨東方常有積雲塔</td><td>光路上「有破洞的對流雲」當作耶穌光加分，而非單純擋光</td></tr>
+    <tr><td>預報時效更短</td><td>使用者要在前一晚決定要不要早起</td><td>主推前一晚 21:00 的預報；Nowcast 從凌晨 3 點開始，出發提醒按交通時間倒推</td></tr>
+  </table></div>
+  <p><b>台灣日出地點</b>以東岸與高山為主：三仙台、龍洞、鼻頭角、七星潭、多良車站、宜蘭外澳（海平面日出），合歡山、阿里山祝山、二格山、太平山、鹿林前山（雲海日出）。冬季東北季風期間東北角常陰，推薦會自動改往花東南段或高山。</p>
+</section>
+
+<!-- 5 -->
+<section id="sim">
+  <h2><span class="n">05</span>評分試算器</h2>
+  <p class="lead">拉動滑桿，看演算法怎麼反應。這就是 App 背後的規則版模型（機率以 50 個擾動成員模擬系集）。</p>
+  <div class="sim">
+    <div class="ctrl">
+      <label for="hi">高雲量（卷雲）<output id="o-hi"></output><input id="hi" type="range" min="0" max="100" value="40"></label>
+      <label for="mid">中雲量（高積雲）<output id="o-mid"></output><input id="mid" type="range" min="0" max="100" value="30"></label>
+      <label for="low">本地低雲量<output id="o-low"></output><input id="low" type="range" min="0" max="100" value="15"></label>
+      <label for="path">光路低雲量（太陽方向 50–300 km）<output id="o-path"></output><input id="path" type="range" min="0" max="100" value="10"></label>
+      <label for="aod">氣膠光學厚度 AOD<output id="o-aod"></output><input id="aod" type="range" min="2" max="120" value="18"></label>
+      <label for="rh">相對濕度<output id="o-rh"></output><input id="rh" type="range" min="30" max="100" value="70"></label>
+      <label class="chk" for="rain"><input id="rain" type="checkbox"> 日落前 1 小時雨剛停</label>
+    </div>
+    <div class="res">
+      <div class="sky" id="sky"><div class="sun"></div><div class="hz"></div></div>
+      <div class="scorebig">
+        <div><div class="l">好看程度</div><div class="v" id="score">0</div></div>
+        <div><div class="l">≥60 機率</div><div class="v" id="prob" style="font-size:2rem">0%</div></div>
+        <div><span class="pill" id="grade"></span></div>
+      </div>
+      <div id="colorname" style="font-size:14px"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="color">
+  <h2><span class="n">06</span>天空顏色預測</h2>
+  <p class="lead">顏色由「哪一層雲當畫布」「氣膠多寡」「什麼時間點」決定。先以規則表輸出主色調，之後用回報照片的色彩分析訓練分類模型。</p>
+  <div class="tbl"><table>
+    <tr><th>色調</th><th style="min-width:110px">色票</th><th>典型條件</th><th>出現時間</th></tr>
+    <tr><td>金黃</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#FFE29A,#F7B042)"></span></td><td>雲少、空氣乾淨、低雲零星</td><td>日落前 10 分鐘到日落</td></tr>
+    <tr><td>橘紅（火燒雲）</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#F7A13B,#E2502E,#B8283A)"></span></td><td>中雲 30–70%、光路通透</td><td>日落前後 ±5 分鐘</td></tr>
+    <tr><td>粉紫 / 洋紅</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#F59FB5,#C8569C,#6E4A9E)"></span></td><td>高雲為主、空氣乾淨</td><td>日落後 5–20 分鐘</td></tr>
+    <tr><td>血紅 / 暗紅</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#D9452B,#8E1E26)"></span></td><td>AOD 偏高（0.4 以上）但雲層位置佳</td><td>日落後 0–10 分鐘</td></tr>
+    <tr><td>藍調</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#3B4A9A,#1B2350)"></span></td><td>任何晴朗日都有</td><td>太陽 −4° 到 −6°</td></tr>
+    <tr><td>灰白</td><td><span style="display:block;height:18px;border-radius:4px;background:linear-gradient(90deg,#B9B8C2,#7D7B88)"></span></td><td>光路被擋或本地陰天</td><td>—</td></tr>
+  </table></div>
+  <p><b>輸出格式：</b>App 顯示一段 3–4 色的漸層條（例如「金黃 → 橘紅 → 粉紫」）並標上時間軸，告訴使用者「日落後 8 分鐘顏色最濃」。顏色強度 = 分數 × 色彩飽和係數（由 AOD 與雲高決定）。</p>
+  <p><b>照片色彩分析：</b>使用者上傳的照片取天空區域（簡單的語意分割模型），轉 HSV 計算主色相、飽和度與暖色面積比，得到「實際色調」與「實際好看程度」兩個標籤，同時拿來驗證預測。</p>
+</section>
+
+<!-- 7 -->
+<section id="spots">
+  <h2><span class="n">07</span>地點推薦與地圖</h2>
+  <h3>7.1 網格熱力圖</h3>
+  <p>全台以 0.05°（約 5 km）網格計算，約 1,600 個陸地與近海格點；每次模式更新跑一次，輸出向量圖磚（含分數與機率）。外島（澎湖、金門、馬祖、綠島、蘭嶼）一起涵蓋。</p>
+  <h3>7.2 景點資料庫</h3>
+  <p>首發精選約 150 個景點，每筆資料包含：</p>
+  <ul>
+    <li>座標、海拔、類型（海岸 / 濕地 / 山頂 / 都市高處 / 湖泊）</li>
+    <li><b>視野方位表</b>：每 5° 一格的地平線仰角（由內政部 20 m 數值地形計算，人工確認）</li>
+    <li>適合日出、夕陽或兩者；每月是否落海 / 落山</li>
+    <li>停車、步行時間、夜間安全、門票、開放時間、潮汐相關（例：高美濕地退潮才有倒影）</li>
+    <li>代表照片與使用者評價</li>
+  </ul>
+  <p>種子景點範例：淡水漁人碼頭、八里左岸、觀音山硬漢嶺、高美濕地、西子灣、旗津、北門井仔腳鹽田、布袋觀夕平台、四草、王功漁港（西岸夕陽）；三仙台、龍洞、鼻頭角、七星潭、多良車站（東岸日出）；合歡山、阿里山祝山、二格山、太平山、鹿林前山（山頂日出 / 雲海）；澎湖西嶼、金門、綠島。</p>
+  <h3>7.3 推薦排序</h3>
+  <div class="formula">推薦分 = 預測分數 × 方位吻合度 × 視野係數 × 交通可達性 × 個人偏好
+
+方位吻合度：當日太陽方位角在景點開闊視野範圍內 = 1，被遮 = 0.2
+交通可達性：exp(−開車時間 / 使用者願意的時間)，預設 60 分鐘</div>
+  <h3>7.4 雲海預測 <span class="tag t-v1">V1</span></h3>
+  <p>條件：低雲頂高度低於觀景點海拔 200 m 以上、觀景點上方中低雲 &lt; 30%、850–700 hPa 間存在逆溫、風速弱。輸出雲海機率與「雲海 + 日出」組合分數。</p>
+</section>
+
+<!-- 8 -->
+<section id="data">
+  <h2><span class="n">08</span>資料來源與天氣 API</h2>
+  <div class="tbl"><table>
+    <tr><th>來源</th><th>提供什麼</th><th>解析度 / 更新</th><th>費用與授權</th><th>用途</th></tr>
+    <tr><td><b>Open-Meteo Forecast API</b></td><td>低中高雲量、能見度、濕度、雲底、氣壓層變數；可指定 ECMWF IFS、GFS、ICON、JMA 等模式</td><td>依模式約 2–25 km；每 1–6 小時</td><td>非商用免費；商用需付費 API 方案</td><td>主力來源 <span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td><b>Open-Meteo Ensemble API</b></td><td>ECMWF ENS、GFS 系集等成員資料</td><td>約 25–50 km；每 6–12 小時</td><td>同上</td><td>機率計算 <span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td><b>Open-Meteo Air Quality API</b></td><td>AOD、PM2.5、沙塵（CAMS）</td><td>約 11–40 km；每日</td><td>同上</td><td>空氣分 <span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td><b>中央氣象署開放資料平台</b></td><td>鄉鎮預報、觀測站、雷達回波、衛星雲圖、潮汐</td><td>鄉鎮級；雷達 10 分鐘</td><td>免費，需註冊 API 授權碼</td><td>在地校正、Nowcast、潮汐 <span class="tag t-v1">V1</span></td></tr>
+    <tr><td><b>環境部空氣品質開放資料</b></td><td>即時 AQI、PM2.5 測站</td><td>測站；每小時</td><td>免費</td><td>空氣品質即時修正 <span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td><b>ECMWF Open Data</b></td><td>IFS 與 ENS 原始 GRIB 檔</td><td>0.25°；每 6–12 小時</td><td>CC-BY 4.0 免費</td><td>規模變大後自行處理，降低 API 成本 <span class="tag t-v2">V2</span></td></tr>
+    <tr><td><b>NOAA GFS / GEFS</b></td><td>全球模式原始資料</td><td>0.25°；每 6 小時</td><td>公有領域</td><td>備援 <span class="tag t-v2">V2</span></td></tr>
+    <tr><td><b>向日葵 9 號衛星</b></td><td>可見光、紅外線雲圖</td><td>每 10 分鐘</td><td>研究 / 非商用免費（JAXA P-Tree 等），商用需確認</td><td>Nowcast <span class="tag t-v1">V1</span></td></tr>
+    <tr><td><b>內政部數值地形</b></td><td>20 m DTM</td><td>靜態</td><td>政府資料開放授權</td><td>地平線遮蔽計算 <span class="tag t-mvp">MVP</span></td></tr>
+    <tr><td><b>Tomorrow.io / Meteoblue</b></td><td>商用天氣 API</td><td>高解析</td><td>付費</td><td>備案或付費版加值</td></tr>
+    <tr><td>太陽幾何</td><td>日出日落、方位、黃金時刻</td><td>—</td><td>本地計算（NOAA SPA / suncalc）</td><td>不需外部 API</td></tr>
+  </table></div>
+  <div class="note"><b>成本控制：</b>不對每位使用者即時打 API。後端每次模式更新只抓一次全台網格與景點資料，算好存快取，App 只讀自家伺服器。這樣使用者數量增加，天氣 API 費用幾乎不變。</div>
+</section>
+
+<!-- 9 -->
+<section id="notify">
+  <h2><span class="n">09</span>通知設計</h2>
+  <div class="tbl"><table>
+    <tr><th>通知</th><th>觸發時機</th><th>範例文案</th></tr>
+    <tr><td>明日預告</td><td>前一晚 21:00（日出）或當天 12:00（夕陽），分數 ≥ 使用者門檻</td><td>「明早高美濕地日出 78 分，很美的機率 70%，05:48 日出」</td></tr>
+    <tr><td>出發提醒</td><td>日落前「交通時間 + 20 分鐘」</td><td>「現在出發去八里左岸剛好，夕陽 17:12，預計粉紫色」</td></tr>
+    <tr><td>Nowcast 升級</td><td>日落前 90 分鐘衛星顯示光路比預期乾淨，分數上調 ≥ 15</td><td>「機會來了！西邊雲層散開，淡水今晚升到 82 分」</td></tr>
+    <tr><td>取消提醒</td><td>原本高分但即時資料轉差</td><td>「西邊低雲變厚，今晚機率降到 25%，可以不用出門」</td></tr>
+    <tr><td>回報邀請</td><td>日落後 15 分鐘，使用者在景點附近</td><td>「今天的夕陽實際如何？一鍵回報幫助預測更準」</td></tr>
+  </table></div>
+  <p>原則：每天每位使用者最多 2 則；可設定安靜時段、門檻（預設 60）、只看收藏地點。技術上用 Firebase Cloud Messaging（含 APNs），排程由後端產生。</p>
+</section>
+
+<!-- 10 -->
+<section id="ui">
+  <h2><span class="n">10</span>主要畫面</h2>
+  <p class="lead">深色為主（傍晚使用、襯托天空色彩）。下列為線框示意，左右滑動查看。</p>
+  <div class="phones" tabindex="0" aria-label="畫面示意，可左右捲動">
+    <div class="phone">
+      <div class="cap">① 首頁 · 今天</div>
+      <div class="row"><b>淡水 · 目前位置</b><span class="mini">12/1 週二</span></div>
+      <div class="card">
+        <div class="row"><span class="mini">夕陽 17:11 · 方位 245°</span><span class="mini">很美</span></div>
+        <div class="row" style="align-items:flex-end"><span class="big">78</span><span>很美機率 <b>72%</b></span></div>
+        <div class="gr" style="background:linear-gradient(90deg,#F7B042,#E2502E,#C8569C,#3B4A9A)"></div>
+        <div class="row mini"><span>金黃</span><span>橘紅</span><span>粉紫</span><span>藍調</span></div>
+      </div>
+      <div class="card"><div class="mini">雲層</div>
+        <div class="lay"><div><span>高</span><i><b style="width:45%"></b></i><span>45%</span></div><div><span>中</span><i><b style="width:30%"></b></i><span>30%</span></div><div><span>低</span><i><b style="width:10%"></b></i><span>10%</span></div></div>
+      </div>
+      <div class="card row"><span>日出明早 06:22</span><b>41</b></div>
+      <div class="mini">黃金時刻 16:44–17:20 · 藍調 17:20–17:34</div>
+    </div>
+    <div class="phone">
+      <div class="cap">② 地圖</div>
+      <div class="row"><b>今晚夕陽</b><span class="mini">日出 | <b>夕陽</b> | 雲海</span></div>
+      <div class="heat"><span class="pin" style="left:28%;top:36%"></span><span class="pin" style="left:60%;top:62%"></span><span class="pin" style="left:46%;top:18%"></span></div>
+      <div class="card"><div class="row"><b>附近推薦</b><span class="mini">60 分鐘內</span></div>
+        <div class="row"><span>八里左岸 · 35 分</span><b>84</b></div>
+        <div class="row"><span>觀音山 · 50 分</span><b>80</b></div>
+        <div class="row"><span>淡水漁人碼頭 · 25 分</span><b>78</b></div></div>
+      <div class="mini">時間軸：今天 · 明天 · 週四 …</div>
+    </div>
+    <div class="phone">
+      <div class="cap">③ 地點詳情</div>
+      <b>高美濕地</b><div class="mini">海岸濕地 · 視野 200°–320° · 今日落海</div>
+      <div class="card"><div class="row"><span class="big">84</span><span>火燒雲機率 <b>38%</b></span></div></div>
+      <div class="card"><div class="mini">光路雲量剖面（往太陽方向）</div>
+        <div class="hbar"><i style="height:10%"></i><i style="height:15%"></i><i style="height:8%"></i><i style="height:20%"></i><i style="height:35%"></i><i style="height:12%"></i></div>
+        <div class="row mini"><span>25</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300 km</span></div></div>
+      <div class="card mini">為什麼高分：頭頂中雲 40% 是好畫布；西邊 150 km 內幾乎無低雲；雨後空氣乾淨（AOD 0.12）。<br>倒影：17:00 退潮 · 風速 2 m/s ✓</div>
+    </div>
+    <div class="phone">
+      <div class="cap">④ 7 日預報</div>
+      <div class="card"><div class="row"><span>今天</span><span class="mini">日出 41</span><b>夕陽 78</b></div></div>
+      <div class="card"><div class="row"><span>週三</span><span class="mini">日出 65</span><b>夕陽 52</b></div></div>
+      <div class="card"><div class="row"><span>週四</span><span class="mini">日出 22</span><b>夕陽 30</b></div></div>
+      <div class="card"><div class="row"><span>週五</span><span class="mini">日出 40–70</span><b>夕陽 35–60</b></div></div>
+      <div class="card"><div class="row"><span>週六</span><span class="mini">日出 30–65</span><b>夕陽 45–75</b></div></div>
+      <div class="mini">第 4 天起以區間表示不確定性</div>
+    </div>
+    <div class="phone">
+      <div class="cap">⑤ 回報 / 照片牆</div>
+      <div class="card"><b>今天的夕陽如何？</b>
+        <div class="row" style="margin-top:6px"><span>😶 普通</span><span>🙂 不錯</span><span>😍 很美</span><span>🔥 火燒</span></div>
+        <div class="mini" style="margin-top:6px">＋ 上傳照片（自動辨識色調）</div></div>
+      <div class="gr" style="background:linear-gradient(160deg,#3B4A9A,#C8569C 55%,#F7A13B)"></div>
+      <div class="gr" style="background:linear-gradient(160deg,#5A5A70,#9C8E8A 60%,#D9A070)"></div>
+      <div class="mini">昨日預測準確度：85 個回報中 74% 與預測相符</div>
+    </div>
+  </div>
+  <p class="scrollhint">其他畫面：收藏地點、通知設定、景點搜尋、帳號與訂閱、新手引導（說明「光路」概念的三張卡片）。</p>
+</section>
+
+<!-- 11 -->
+<section id="arch">
+  <h2><span class="n">11</span>技術架構</h2>
+  <h3>11.1 技術選型</h3>
+  <div class="tbl"><table>
+    <tr><th>層</th><th>建議</th><th>理由</th></tr>
+    <tr><td>App</td><td>Flutter（或 React Native + Expo）</td><td>一套程式碼同時出 iOS / Android；Flutter 自繪圖表與漸層動畫順</td></tr>
+    <tr><td>地圖</td><td>MapLibre + 自建向量圖磚（底圖用 MapTiler 或 Mapbox）</td><td>熱力圖磚可自控、費用可預期</td></tr>
+    <tr><td>API 後端</td><td>Python FastAPI</td><td>和預測程式同語言；氣象生態系（xarray、numpy）完整</td></tr>
+    <tr><td>預測工作</td><td>Python 排程（Cloud Run Jobs / Celery）</td><td>每次模式更新觸發；全台網格一次約數分鐘</td></tr>
+    <tr><td>資料庫</td><td>PostgreSQL + PostGIS；Redis 快取</td><td>空間查詢（附近景點、網格）</td></tr>
+    <tr><td>物件儲存</td><td>Cloudflare R2 或 GCS</td><td>使用者照片、圖磚</td></tr>
+    <tr><td>帳號 / 推播</td><td>Firebase Auth + FCM</td><td>快速、支援 Apple / Google 登入</td></tr>
+    <tr><td>訂閱</td><td>RevenueCat</td><td>統一管理 App Store / Google Play 訂閱</td></tr>
+    <tr><td>機器學習</td><td>LightGBM + scikit-learn（校準）；照片用輕量分割模型</td><td>表格資料小樣本表現佳、可解釋</td></tr>
+    <tr><td>監控</td><td>Sentry、Grafana</td><td>錯誤與預測管線健康度</td></tr>
+  </table></div>
+  <h3>11.2 系統流程</h3>
+<pre class="mermaid">
+flowchart LR
+  subgraph 外部資料
+    OM[Open-Meteo 預報 / 系集 / 空品]
+    CWA[中央氣象署 雷達 衛星 潮汐]
+    EPA[環境部 AQI]
+    HIM[向日葵衛星]
+  end
+  SCH[排程器 每次模式更新] --> ING[資料擷取]
+  OM --> ING
+  CWA --> ING
+  EPA --> ING
+  HIM --> NOW[Nowcast 每 10 分鐘]
+  ING --> FEAT[特徵計算 光路取樣 地形遮蔽]
+  FEAT --> SCORE[評分與機率 規則 加 ML]
+  NOW --> SCORE
+  SCORE --> DB[(PostgreSQL PostGIS)]
+  SCORE --> TILE[熱力圖磚]
+  DB --> API[FastAPI]
+  TILE --> CDN[CDN]
+  API --> APP[手機 App]
+  CDN --> APP
+  SCORE --> PUSH[推播排程 FCM]
+  PUSH --> APP
+  APP --> RPT[回報與照片]
+  RPT --> DB
+  DB --> TRAIN[每週重新訓練與校準]
+  TRAIN --> SCORE
+</pre>
+  <h3>11.3 主要 API</h3>
+<pre class="code">GET  /v1/forecast?lat=&amp;lon=&amp;days=7          # 單點 7 日日出夕陽分數、機率、顏色、雲層
+GET  /v1/spots?near=lat,lon&amp;event=sunset&amp;date= # 附近景點推薦排序
+GET  /v1/spots/{id}                            # 景點詳情、視野方位、光路剖面
+GET  /v1/tiles/{event}/{date}/{z}/{x}/{y}.pbf  # 熱力圖磚
+POST /v1/reports                               # 回報（分數、色調、照片）
+POST /v1/alerts                                # 設定通知門檻與收藏地點</pre>
+  <h3>11.4 營運成本估算（月）</h3>
+  <div class="tbl"><table>
+    <tr><th>項目</th><th>MVP（&lt;1 萬使用者）</th><th>成長期（10 萬）</th></tr>
+    <tr><td>天氣資料 API</td><td class="num">NT$0–1,500</td><td class="num">NT$3,000–10,000</td></tr>
+    <tr><td>雲端運算 + 資料庫</td><td class="num">NT$1,500–3,000</td><td class="num">NT$8,000–20,000</td></tr>
+    <tr><td>地圖底圖</td><td class="num">NT$0（免費額度）</td><td class="num">NT$3,000–8,000</td></tr>
+    <tr><td>儲存 / CDN / 推播</td><td class="num">NT$300</td><td class="num">NT$2,000–5,000</td></tr>
+    <tr><td>開發者帳號</td><td class="num">Apple US$99/年、Google US$25 一次</td><td class="num">同左</td></tr>
+  </table></div>
+  <p>以上為粗估，實際依供應商報價與使用量；正式商用前須確認 Open-Meteo 商用方案價格。</p>
+</section>
+
+<!-- 12 -->
+<section id="db">
+  <h2><span class="n">12</span>核心資料表</h2>
+  <div class="tbl"><table>
+    <tr><th>資料表</th><th>主要欄位</th></tr>
+    <tr><td><code>spots</code></td><td>id、name、geom、elevation_m、type、horizon_profile（72 格仰角陣列）、best_events、parking、safety_note、tide_station_id</td></tr>
+    <tr><td><code>forecast_runs</code></td><td>id、model（ecmwf_ifs / gfs / icon / jma）、init_time、fetched_at、status</td></tr>
+    <tr><td><code>forecasts</code></td><td>spot_id 或 grid_id、event（sunrise / sunset）、event_time、score、score_p10、score_p90、p_beautiful、p_fire、p_blocked、color_palette、clouds_json、reasons_json、run_id</td></tr>
+    <tr><td><code>grid_cells</code></td><td>id、geom、land_ratio、horizon_profile</td></tr>
+    <tr><td><code>reports</code></td><td>id、user_id、geom、event、event_date、rating（1–4）、photo_url、photo_hue、photo_saturation、warm_ratio、created_at</td></tr>
+    <tr><td><code>users</code> / <code>alerts</code></td><td>偏好門檻、收藏地點、願意交通時間、安靜時段、訂閱狀態</td></tr>
+  </table></div>
+</section>
+
+<!-- 13 -->
+<section id="ml">
+  <h2><span class="n">13</span>準確度驗證與模型學習</h2>
+  <h3>13.1 冷啟動資料（上線前）</h3>
+  <ul>
+    <li><b>歷史回測</b>：抓 2–3 年的 ERA5 再分析資料（或 Open-Meteo Historical API），對照有日期與地點的公開夕陽照片（Flickr / Instagram 地標標籤，僅取中繼資料與色彩統計，注意授權）。</li>
+    <li><b>即時影像</b>：觀光景點與公路即時影像在日落時截圖，做自動色彩分析當標籤（需確認各來源使用條款）。</li>
+    <li><b>自己與種子使用者</b>：Phase 0 邀 20–30 位攝影同好每天回報，累積第一批 1,000 筆標籤。</li>
+  </ul>
+  <h3>13.2 評估指標</h3>
+  <div class="tbl"><table>
+    <tr><th>指標</th><th>意義</th><th>目標</th></tr>
+    <tr><td>Brier score</td><td>機率預測整體準確度（越低越好）</td><td class="num">&lt; 0.18</td></tr>
+    <tr><td>可靠度曲線</td><td>說 70% 的日子是否真的約 70% 很美</td><td>各區間誤差 &lt; 10 個百分點</td></tr>
+    <tr><td>命中率 / 誤報率</td><td>高分預報後是否真的美</td><td>命中 &gt; 70%、誤報 &lt; 30%</td></tr>
+    <tr><td>分數相關</td><td>預測分數 vs 回報分數的 Spearman 相關</td><td class="num">&gt; 0.55</td></tr>
+  </table></div>
+  <h3>13.3 機器學習階段</h3>
+  <ol>
+    <li><b>規則模型</b>（上線第一天）：第 4 節公式。</li>
+    <li><b>參數調整</b>（約 1,000 筆回報後）：用最佳化方法調整公式內係數。</li>
+    <li><b>梯度提升模型</b>（約 5,000 筆後）：LightGBM 以全部特徵預測回報分數，規則分數當作其中一個特徵；用 SHAP 值產生「為什麼高分」說明。</li>
+    <li><b>校準</b>：每週以 isotonic regression 校正機率。</li>
+    <li><b>防作弊</b>：回報需在事件時間 ±60 分鐘、距離景點 5 km 內；異常使用者降權。</li>
+  </ol>
+</section>
+
+<!-- 14 -->
+<section id="road">
+  <h2><span class="n">14</span>開發路線圖</h2>
+  <div class="road">
+    <div class="phase"><div class="when">Phase 0<br>第 1–2 週</div><div><h4>驗證預測可行</h4>Python 腳本抓 Open-Meteo 資料，實作規則模型，挑 10 個景點每天產出預測，自己與朋友回報；用歷史資料回測 3 個月。<b>通過門檻：</b>高分日命中率 &gt; 60%。</div></div>
+    <div class="phase"><div class="when">Phase 1<br>第 3–10 週</div><div><h4>MVP 上架</h4>後端管線與 API、全台網格與 150 景點、首頁 / 地圖 / 詳情 / 7 日 / 回報 / 基本推播；TestFlight 封測 100 人；第 10 週上架雙平台。</div></div>
+    <div class="phase"><div class="when">Phase 2<br>第 11–20 週</div><div><h4>準度與黏著</h4>Nowcast 衛星修正、雲海與倒影、出發提醒、小工具、照片牆、準確度公開頁；推出訂閱。</div></div>
+    <div class="phase"><div class="when">Phase 3<br>第 6–12 個月</div><div><h4>規模化</h4>LightGBM 模型上線、自行處理 ECMWF 原始資料降成本、日本 / 香港 / 東南亞擴展、B2B API、攝影社群功能、AR 太陽軌跡。</div></div>
+  </div>
+  <h3>人力配置（建議）</h3>
+  <p>最小團隊：1 位全端工程師（後端 + 預測）、1 位 App 工程師、半職設計師；具氣象背景的顧問每月諮詢。一人獨立開發也可行，MVP 約需 14–16 週。</p>
+</section>
+
+<!-- 15 -->
+<section id="money">
+  <h2><span class="n">15</span>營利模式</h2>
+  <div class="tbl"><table>
+    <tr><th>方案</th><th>內容</th><th>價格（建議）</th></tr>
+    <tr><td>免費版</td><td>目前位置與 3 個收藏地點、今明兩天分數與機率、基本推播、地圖（低解析）</td><td class="num">NT$0</td></tr>
+    <tr><td>進階版</td><td>7 日預報、無限收藏、Nowcast 即時升級通知、光路剖面與原因說明、雲海 / 倒影、高解析地圖、小工具</td><td class="num">NT$90/月 · NT$690/年</td></tr>
+    <tr><td>B2B API / 嵌入元件</td><td>民宿、飯店、觀光景點、地方政府觀光局顯示「今日夕陽指數」</td><td>依呼叫量，月費 NT$1,500 起</td></tr>
+    <tr><td>合作</td><td>攝影器材品牌、攝影團、旅遊平台導購</td><td>分潤</td></tr>
+  </table></div>
+  <p>不建議放干擾式廣告：使用時機是在美景前，體驗優先。年訂閱 7 天免費試用，高分夕陽當天是最佳轉換時機（推播帶到付費功能）。</p>
+</section>
+
+<!-- 16 -->
+<section id="risk">
+  <h2><span class="n">16</span>風險與對策</h2>
+  <div class="tbl"><table>
+    <tr><th>風險</th><th>影響</th><th>對策</th></tr>
+    <tr><td>預測不準</td><td>使用者白跑一趟就流失</td><td>顯示機率與不確定區間而非絕對保證；Nowcast；公開準確度；被誤導時提供「取消提醒」</td></tr>
+    <tr><td>天氣資料授權與成本</td><td>商用違規或費用暴增</td><td>上線前簽商用方案；伺服器端集中抓取快取；長期改用 ECMWF 開放資料自行處理</td></tr>
+    <tr><td>回報資料少（冷啟動）</td><td>機器學習無法啟動</td><td>規則模型先上線；種子社群；回報給積分或免費進階天數</td></tr>
+    <tr><td>人身安全</td><td>濕地漲潮、海岸大浪、山路夜間</td><td>景點安全提示、潮汐警示、颱風與豪雨特報時不推「出發提醒」</td></tr>
+    <tr><td>隱私</td><td>位置與照片資料</td><td>位置只在裝置端用於推薦；照片去除 EXIF 精確座標再公開；符合個資法與平台隱私規範</td></tr>
+    <tr><td>模式解析度不足</td><td>小尺度地形雲（例如山區午後雲）抓不到</td><td>衛星即時修正；地形特徵進 ML；山區景點顯示較寬區間</td></tr>
+    <tr><td>季節性使用</td><td>梅雨、東北季風期間分數普遍低，使用者冷掉</td><td>推薦「往南 / 往東」的替代地點；星空、雲海、藍調等延伸內容</td></tr>
+    <tr><td>競品進入</td><td>國際 App 加強台灣</td><td>在地景點資料、繁中社群與回報資料形成護城河</td></tr>
+  </table></div>
+</section>
+
+<!-- 17 -->
+<section id="next">
+  <h2><span class="n">17</span>下一步</h2>
+  <ol>
+    <li><b>決定名稱與定位</b>：偏攝影專業、或偏大眾輕鬆（影響介面語氣與定價）。</li>
+    <li><b>Phase 0 原型</b>：寫 Python 腳本 + 簡單網頁，選 10 個景點每天自動算分，連續跑 2 週對照實際天空。</li>
+    <li><b>申請資料</b>：中央氣象署 API 授權碼、評估 Open-Meteo 商用方案。</li>
+    <li><b>建立景點清單</b>：先做 50 個最熱門景點的方位與視野資料。</li>
+    <li><b>設計稿</b>：首頁、地圖、詳情三個主畫面的高保真設計。</li>
+  </ol>
+  <p>確認方向後，可以直接從 Phase 0 原型開始寫程式。</p>
+</section>
+
+<!-- 18 -->
+<section id="city">
+  <h2><span class="n">18</span>延伸模組：高樓景觀與夜景 <span class="tag t-v2">V2</span></h2>
+  <p class="lead">日出夕陽之外，再加兩個指數：白天的<b>遠眺通透指數</b>（站上高樓或山頂看得多遠多清楚），以及<b>夜景指數</b>（城市燈海好不好看）。地點涵蓋高樓觀景台、山上觀景台、制高點步道與海岸。兩者跟日出夕陽共用同一套資料管線，只是換一組評分公式。</p>
+
+  <h3>18.1 影響因素</h3>
+  <div class="tbl"><table>
+    <tr><th>因素</th><th>遠眺通透（白天）</th><th>夜景</th><th>資料來源</th></tr>
+    <tr><td>能見度、AOD、PM2.5</td><td>最關鍵：決定看得到 10 公里還是 60 公里</td><td>霾重時燈光糊成一片橘黃</td><td>Open-Meteo、環境部 AQI</td></tr>
+    <tr><td>雲底高度 vs 觀景點高度</td><td>雲底低於觀景台：整個被包在雲裡，什麼都看不到</td><td>同左；但雲在腳下且有破洞時是「夜景雲海」，大加分</td><td>模式雲底、氣壓層濕度</td></tr>
+    <tr><td>霧與濕度</td><td>RH &gt; 90% 遠景發白</td><td>山區夜間易起霧，最常見的失敗原因</td><td>溫度露點差、風速</td></tr>
+    <tr><td>雨後隔天、鋒面過後</td><td>空氣洗乾淨，常見最佳遠眺日</td><td>燈光銳利、地面反光</td><td>過去 24 小時雨量</td></tr>
+    <tr><td>高空雲量</td><td>影響不大，藍天白雲反而好看</td><td>低雲反射城市光，有層次；完全陰天則天空死灰</td><td>低中高雲量</td></tr>
+    <tr><td>時間</td><td>上午通常比午後通透（午後對流與熱擾動）</td><td>最佳時段是日落後 20–40 分鐘的藍調夜景：天空仍是深藍，燈已全亮</td><td>太陽幾何</td></tr>
+    <tr><td>風</td><td>強風把霾吹散</td><td>戶外觀景台體感、腳架穩定</td><td>模式風速、陣風</td></tr>
+    <tr><td>特殊事件</td><td>—</td><td>跨年煙火、燈會、101 點燈</td><td>人工維護的活動表</td></tr>
+  </table></div>
+
+  <h3>18.2 評分公式（起始版）</h3>
+  <div class="formula">遠眺通透指數 = 100 × V × Q × K × M
+  V 能見度分 = min(1, 能見度km / 40)
+  Q 空品分   = exp(−PM2.5 / 35)，再與 AOD 取較差者
+  K 雲遮蔽   = 雲底高於觀景點 300 m 以上 = 1；在 ±300 m 內 = 0.1（被雲包住）；雲頂低於觀景點 = 雲海模式
+  M 濕度分   = RH ≤ 80% 為 1，到 100% 線性降到 0.5
+
+夜景指數 = 100 × V × Q × K × F × (1 + 藍調加成 0.1 + 雲海加成 0.25)
+  F 霧風險   = 溫度露點差 &lt; 1.5°C 且風弱 → 0.2</div>
+  <p>同樣用系集預報算「夜景清楚的機率」，也用使用者回報校正。夜景多一個顏色資訊：預測燈海是銳利的白金色、或霾中的橘黃色。</p>
+
+  <h3>18.3 景點資料要多記錄的欄位</h3>
+  <ul>
+    <li><b>觀景高度</b>（樓層高度或山頂海拔），用來和雲底比較</li>
+    <li>室內或戶外、玻璃反光程度（影響拍照）、能否使用腳架</li>
+    <li>營業時間、最後入場、門票、需不需要預約（高樓觀景台）</li>
+    <li>主要看什麼方向、看得到哪些地標（例如 101、港口、河岸）</li>
+    <li>夜間交通與安全：山路、停車、照明、末班車</li>
+  </ul>
+  <p>種子景點範例：台北 101 觀景台、象山、陽明山與文化大學後山一帶、貓空、九份、基隆中正公園；台中大肚山望高寮、大坑；高雄壽山、旗津；以及各地山區景觀台（例如清境、阿里山）的夜景加雲海。</p>
+
+  <h3>18.4 功能與畫面</h3>
+  <ul>
+    <li>首頁卡片多兩張：「今天遠眺」「今晚夜景」，與日出夕陽並列；地圖可切換四種圖層</li>
+    <li>「今晚一條龍」行程：夕陽 → 藍調 → 夜景，推薦一個能一次看完的地點與時間表</li>
+    <li>夜景＋雲海通知：山區觀景台雲在腳下且頂上晴朗時推播</li>
+    <li>進階延伸：星空指數（雲量、月相、光害地圖），可在追日之外吸引觀星族群</li>
+  </ul>
+  <p><b>開發順序：</b>放在日出夕陽 MVP 穩定之後（Phase 3）。因為資料管線和景點資料庫可以共用，預估額外開發約 4–6 週，大部分工作在景點資料建置與夜景回報校正。</p>
+</section>
+
+</div></main>
+<footer><div class="wrap">天際 SkyGlow 規劃書 · 2026-12-01 · 公式係數為起始假設，需以回測與使用者回報校正。</div></footer>
+
+<script>
+(function(){
+  var ids=["hi","mid","low","path","aod","rh"];
+  var el={};ids.forEach(function(k){el[k]=document.getElementById(k)});
+  var rain=document.getElementById("rain");
+  function gauss(x,m,s){var z=(x-m)/s;return Math.exp(-z*z)}
+  function compute(v){
+    var h=v.hi/100,m=v.mid/100,lo=v.low/100,p=v.path/100,aod=v.aod,rh=v.rh;
+    var c=1-(1-h)*(1-m);
+    var C=0.15+0.85*gauss(c,0.55,0.28);
+    var L=Math.pow(1-p,1.6);
+    var A=(0.4+0.6*Math.exp(-Math.pow(Math.log(aod/0.15)/1.1,2)))*(rh>90?0.75:1);
+    var B=lo<=0.7?1:1-(lo-0.7)/0.3*0.8;
+    if(lo>=0.2&&lo<=0.5)B*=1.05;
+    var share=c>0?h/(h+m+1e-6):0;
+    var H=1+0.1*share;
+    var E=v.rain?1.15:1;
+    var S=Math.max(0,Math.min(100,100*L*C*A*B*H*E));
+    return {S:S,C:C,L:L,A:A,B:Math.min(B,1),c:c};
+  }
+  // seeded RNG for stable pseudo-ensemble
+  function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+  function normal(r){var u=r()||1e-9,w=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*w)}
+  function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+  function palette(v,res){
+    var S=res.S,h=v.hi,m=v.mid;
+    if(S<20)return{name:"灰白：光路被擋或陰天，色彩微弱",g:"linear-gradient(180deg,#5E5D6B,#8E8C98 60%,#B5B2B9)"};
+    if(v.aod>=40)return{name:"暗紅 / 血紅：氣膠偏多，色彩濃但混濁",g:"linear-gradient(180deg,#3A2433,#8E1E26 45%,#D9452B 80%,#E98A4A)"};
+    if(h>m*1.4&&h>=25)return{name:"粉紫 / 洋紅：高雲為主，日落後 5–20 分鐘最濃",g:"linear-gradient(180deg,#2E2C6E,#6E4A9E 35%,#C8569C 65%,#F59FB5 90%)"};
+    if(res.c<0.12)return{name:"金黃漸層：雲很少，乾淨的漸層天空",g:"linear-gradient(180deg,#3B5BA8,#9FB4D8 45%,#FFE29A 82%,#F7B042)"};
+    if(S>=70)return{name:"橘紅火燒雲：中雲被大面積染紅，日落前後 ±5 分鐘",g:"linear-gradient(180deg,#3A2D6A,#B8283A 35%,#E2502E 62%,#F7A13B 90%)"};
+    return{name:"金黃到橘紅：局部染色",g:"linear-gradient(180deg,#4C4F8E,#C77A6A 45%,#F2A04A 78%,#FFD38A)"};
+  }
+  function render(){
+    var v={hi:+el.hi.value,mid:+el.mid.value,low:+el.low.value,path:+el.path.value,aod:el.aod.value/100,rh:+el.rh.value,rain:rain.checked};
+    document.getElementById("o-hi").textContent=v.hi+"%";
+    document.getElementById("o-mid").textContent=v.mid+"%";
+    document.getElementById("o-low").textContent=v.low+"%";
+    document.getElementById("o-path").textContent=v.path+"%";
+    document.getElementById("o-aod").textContent=v.aod.toFixed(2);
+    document.getElementById("o-rh").textContent=v.rh+"%";
+    var res=compute(v);
+    var r=rng(12345),hit=0,N=50;
+    for(var i=0;i<N;i++){
+      var w={hi:clamp(v.hi+normal(r)*15,0,100),mid:clamp(v.mid+normal(r)*15,0,100),low:clamp(v.low+normal(r)*12,0,100),
+        path:clamp(v.path+normal(r)*18,0,100),aod:clamp(v.aod*(1+normal(r)*0.25),0.02,1.5),rh:clamp(v.rh+normal(r)*6,20,100),rain:v.rain};
+      if(compute(w).S>=60)hit++;
+    }
+    var S=Math.round(res.S);
+    document.getElementById("score").textContent=S;
+    document.getElementById("prob").textContent=Math.round(hit/N*100)+"%";
+    var g=document.getElementById("grade"),lab,col;
+    if(S>=80){lab="火燒雲";col="var(--accent)"}else if(S>=60){lab="很美";col="var(--amber)"}else if(S>=30){lab="不錯";col="var(--indigo)"}else{lab="普通";col="var(--muted)"}
+    g.textContent=lab;g.style.background="color-mix(in srgb,"+col+" 18%,transparent)";g.style.color=col;
+    var pal=palette(v,res);
+    document.getElementById("sky").style.background=pal.g;
+    document.getElementById("colorname").innerHTML="<b>預測色調</b>　"+pal.name;
+    var items=[["光路 L",res.L],["畫布 C",res.C],["空氣 A",res.A],["本地遮蔽 B",res.B]];
+    document.getElementById("bars").innerHTML=items.map(function(it){
+      return '<div class="bar"><span>'+it[0]+'</span><i><b style="width:'+Math.round(it[1]*100)+'%"></b></i><span>'+it[1].toFixed(2)+'</span></div>';
+    }).join("");
+  }
+  ids.forEach(function(k){el[k].addEventListener("input",render)});
+  rain.addEventListener("change",render);
+  render();
+})();
+</script>
