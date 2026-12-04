@@ -48,6 +48,9 @@ jobs:
         working-directory: app
         run: |
           npm ci
+          # baseUrl /skyline 只給網頁版用。iOS 打包時會把資源放進 Skyline.app/skyline/，
+          # 在不分大小寫的 macOS 檔案系統上和執行檔 Skyline 撞名，所以 iOS 打包前拿掉
+          node -e "const f='app.json',j=require('./'+f);delete j.expo.experiments.baseUrl;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
           npx expo prebuild --platform ios
       - name: Find project and set build number
         working-directory: app/ios
